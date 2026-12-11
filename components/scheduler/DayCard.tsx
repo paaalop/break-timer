@@ -168,6 +168,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
             <button
               type="button"
               onClick={handleToggleSelectAll}
+              className="ui-touch hover:bg-[var(--color-muted-bg)] transition-colors"
               style={{
                 background: 'none',
                 border: 'none',
@@ -179,7 +180,6 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                 letterSpacing: '-0.02em',
                 borderRadius: 'var(--radius-sm)',
               }}
-              className="hover:bg-[var(--color-muted-bg)] transition-colors"
             >
               {isAllSelected ? '전체 해제' : '전체 선택'}
             </button>
@@ -203,7 +203,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                   cursor: 'pointer',
                   letterSpacing: '-0.02em',
                 }}
-                className="hover:opacity-80 transition-opacity"
+                className="ui-touch hover:opacity-80 transition-opacity"
               >
                 취소
               </button>
@@ -221,7 +221,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                   cursor: 'pointer',
                   letterSpacing: '-0.02em',
                 }}
-                className="hover:opacity-80 transition-opacity"
+                className="ui-touch hover:opacity-80 transition-opacity"
               >
                 삭제 ({selectedScheduleIds.length})
               </button>
@@ -243,7 +243,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                 opacity: isSyncing ? 0.5 : 0.8,
                 letterSpacing: '-0.02em',
               }}
-              className="hover:opacity-100 transition-opacity"
+              className="ui-touch hover:opacity-100 transition-opacity"
             >
               채우기
             </button>
@@ -386,7 +386,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
             cursor: availableEmployees.length === 0 ? 'not-allowed' : 'pointer',
             letterSpacing: '-0.02em',
           }}
-            className={`w-full flex items-center justify-center gap-1.5 rounded-md transition-colors h-[32px] ${availableEmployees.length === 0 ? '' : 'hover:bg-[var(--color-muted-bg-hover)]'
+            className={`ui-touch w-full flex items-center justify-center gap-1.5 rounded-md transition-colors h-[32px] ${availableEmployees.length === 0 ? '' : 'hover:bg-[var(--color-muted-bg-hover)]'
             }`}
         >
             <span style={{ fontSize: 'inherit', lineHeight: 1 }}>+</span>
@@ -660,7 +660,15 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
           return (
             <div
               key={emp.id}
+              role="checkbox"
+              aria-checked={isSelected}
+              tabIndex={0}
               onClick={() => toggleSelect(emp.id)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                toggleSelect(emp.id);
+              }}
               style={{
                 display: 'flex',
                 alignItems: 'center',

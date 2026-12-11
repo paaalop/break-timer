@@ -29,7 +29,7 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
         return <button key={option.value} type="button" aria-pressed={active} disabled={disabled}
           onClick={() => onChange(!secondary && option.value === 'part' && isPart ? value : option.value)}
           style={{
-            minWidth: 0, borderRadius: 'var(--radius-md)', padding: compact ? '6px 0' : secondary ? '8px 0' : '10px 0',
+            minWidth: 0, minHeight: compact ? undefined : 44, borderRadius: 'var(--radius-md)', padding: compact ? '6px 0' : secondary ? '8px 0' : '10px 0',
             fontSize: compact ? 'var(--text-data-micro-size)' : secondary ? 'var(--text-caption-size)' : 'var(--text-label-size)', fontWeight: active ? 700 : 500,
             background: active ? 'var(--color-surface)' : 'transparent',
             color: active ? 'var(--color-primary)' : 'var(--color-text-muted)',
@@ -40,7 +40,7 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
       })}
       {withCustom && <button type="button" aria-pressed={customActive} disabled={disabled} onClick={onSelectCustom}
         style={{
-          minWidth: 0, borderRadius: 'var(--radius-md)', padding: compact ? '6px 0' : '10px 0',
+          minWidth: 0, minHeight: compact ? undefined : 44, borderRadius: 'var(--radius-md)', padding: compact ? '6px 0' : '10px 0',
           fontSize: compact ? 'var(--text-data-micro-size)' : 'var(--text-label-size)', fontWeight: customActive ? 700 : 500,
           background: customActive ? 'var(--color-surface)' : 'transparent',
           color: customActive ? 'var(--color-primary)' : 'var(--color-text-muted)',

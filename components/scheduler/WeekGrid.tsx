@@ -53,6 +53,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
           >
             <button
               type="button"
+              className="ui-touch"
               onClick={onPrevWeek}
               style={{
                 border: 'none',
@@ -79,6 +80,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
             </span>
             <button
               type="button"
+              className="ui-touch"
               onClick={onNextWeek}
               style={{
                 border: 'none',

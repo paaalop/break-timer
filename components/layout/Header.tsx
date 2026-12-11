@@ -7,7 +7,6 @@ import { useAuthStore } from '@/store/useAuthStore';
 const NAV_TABS = [
   { label: '직원 관리', href: '/employees' },
   { label: '주간 근무표', href: '/scheduler' },
-  { label: '휴게 배치', href: '/auto-break' },
 ] as const;
 
 interface HeaderProps {
@@ -62,12 +61,13 @@ export default function Header({ isDark = false, hideSignOut = false, rightActio
       {hasTopBar && (
         <div
           className="md:hidden max-w-[1400px] mx-auto px-4 sm:px-8 md:px-10 flex items-center justify-end"
-          style={{ height: 36, paddingTop: 8 }}
+          style={{ minHeight: 44 }}
         >
           {rightAction ? (
             rightAction
           ) : !hideSignOut ? (
             <button
+              className="ui-touch"
               onClick={handleSignOut}
               title="로그아웃"
               style={{
@@ -116,7 +116,7 @@ export default function Header({ isDark = false, hideSignOut = false, rightActio
             margin: '0 auto',
             height: 48,
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
+            gridTemplateColumns: `repeat(${NAV_TABS.length}, 1fr)`,
             width: '100%',
           }}
         >
