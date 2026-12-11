@@ -11,6 +11,12 @@ import {
 import { createPortal } from 'react-dom';
 
 const overlayStack: string[] = [];
+
+// 마지막 입력이 키보드였는지 표시한다. 키보드로 연 팝업은 애니메이션 없이 바로 뜬다.
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => { document.documentElement.dataset.input = 'keyboard'; }, true);
+  window.addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer'; }, true);
+}
 let scrollLockCount = 0;
 let previousBodyOverflow = '';
 

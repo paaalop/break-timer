@@ -46,6 +46,9 @@
   --space-8: 32px;
   --space-9: 36px;
 
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
@@ -201,7 +204,7 @@ textarea {
   line-height: var(--text-label-line);
   min-height: 40px;
   padding: var(--space-2) var(--space-4);
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
 }
 
 .ui-button:disabled {
@@ -1130,5 +1133,68 @@ input[type="checkbox"] {
   border: 0;
   cursor: pointer;
   padding: 0;
+}
+
+/* ── 움직임 ──
+   누르면 바로 반응하고, 팝업은 마우스·터치로 열 때만 짧게 나타난다. */
+.view-toggle__button,
+.ui-touch {
+  transition: transform 160ms var(--ease-out);
+}
+
+/* 표의 칸과 행 이름은 키보드로 자주 오가는 곳이라 움직이지 않는다. */
+button:not(:disabled, .week-table__cell, .ui-row-button):active {
+  transform: scale(0.97);
+}
+
+.ui-backdrop {
+  transition: opacity 180ms var(--ease-out);
+}
+
+.ui-dialog {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.ui-bottom-sheet {
+  transition: transform 320ms var(--ease-drawer);
+}
+
+@starting-style {
+  .ui-backdrop {
+    opacity: 0;
+  }
+
+  .ui-dialog {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  .ui-bottom-sheet {
+    transform: translateY(100%);
+  }
+}
+
+:root[data-input="keyboard"] :is(.ui-backdrop, .ui-dialog, .ui-bottom-sheet) {
+  transition: none;
+}
+
+/* 움직임 줄이기 설정: 위치·크기 변화 없이 서서히 나타나기만 한다. */
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
+
+  .ui-dialog,
+  .ui-bottom-sheet {
+    transition: opacity 180ms ease;
+  }
+
+  @starting-style {
+    .ui-dialog,
+    .ui-bottom-sheet {
+      opacity: 0;
+      transform: none;
+    }
+  }
 }
 

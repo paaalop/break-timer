@@ -764,7 +764,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                   justifyContent: 'center',
                   flexShrink: 0,
                   marginLeft: 10,
-                  transition: 'all 0.15s ease',
+                  transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out)',
                 }}
               >
                 {isSelected && (
@@ -929,7 +929,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
             background: selectedCount > 0 ? 'var(--color-primary)' : 'var(--color-muted-bg)',
             color: selectedCount > 0 ? 'var(--color-on-primary)' : 'var(--color-text-muted)',
             cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
-            transition: 'all 0.15s ease',
+            transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out)',
             letterSpacing: '-0.02em',
           }}
         >

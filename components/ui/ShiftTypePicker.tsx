@@ -34,7 +34,7 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
             background: active ? 'var(--color-surface)' : 'transparent',
             color: active ? 'var(--color-primary)' : 'var(--color-text-muted)',
             cursor: disabled ? 'default' : 'pointer', textAlign: 'center', whiteSpace: compact ? 'normal' : 'nowrap',
-            letterSpacing: '-0.02em', transition: 'all 0.15s ease', opacity: disabled ? 0.6 : 1,
+            letterSpacing: '-0.02em', transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out)', opacity: disabled ? 0.6 : 1,
             border: active ? '1px solid var(--color-border)' : '1px solid transparent',
           }}>{option.label}</button>;
       })}
@@ -45,7 +45,7 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
           background: customActive ? 'var(--color-surface)' : 'transparent',
           color: customActive ? 'var(--color-primary)' : 'var(--color-text-muted)',
           cursor: disabled ? 'default' : 'pointer', textAlign: 'center', whiteSpace: 'nowrap',
-          letterSpacing: '-0.02em', transition: 'all 0.15s ease', opacity: disabled ? 0.6 : 1,
+          letterSpacing: '-0.02em', transition: 'background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out)', opacity: disabled ? 0.6 : 1,
           border: customActive ? '1px solid var(--color-border)' : '1px solid transparent',
         }}>직접입력</button>}
     </div>

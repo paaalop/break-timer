@@ -17,7 +17,7 @@ import { isBreakOutsideWorkHours } from '@/lib/scheduleValidation';
 import BreakWarningBanner from './BreakWarningBanner';
 
 
-// ─── 아바타 ↔ 체크박스 3D 뒤집힘(Flip) 컴포넌트 ──────────────────────────────
+// ─── 아바타 ↔ 체크박스 전환 컴포넌트 ────────────────────────────────────────
 interface FlipAvatarCheckboxProps {
   name: string;
   isSelected: boolean;
@@ -46,7 +46,6 @@ function FlipAvatarCheckbox({
         e.currentTarget.click();
       }}
       style={{
-        perspective: 600,
         width: 32,
         height: 32,
         flexShrink: 0,
@@ -62,9 +61,6 @@ function FlipAvatarCheckbox({
           position: 'relative',
           width: '100%',
           height: '100%',
-          transformStyle: 'preserve-3d',
-          transition: 'transform 0.35s cubic-bezier(0.34, 1.25, 0.64, 1)',
-          transform: isSelectionMode ? 'rotateY(180deg)' : 'rotateY(0deg)',
         }}
       >
         {/* 앞면: 아바타 */}
@@ -72,8 +68,8 @@ function FlipAvatarCheckbox({
           style={{
             position: 'absolute',
             inset: 0,
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
+            opacity: isSelectionMode ? 0 : 1,
+            transition: 'opacity 150ms ease',
             borderRadius: '50%',
             background: 'var(--color-muted-bg)',
             color: 'var(--color-primary)',
@@ -94,16 +90,15 @@ function FlipAvatarCheckbox({
           style={{
             position: 'absolute',
             inset: 0,
-            backfaceVisibility: 'hidden',
-            WebkitBackfaceVisibility: 'hidden',
-            transform: 'rotateY(180deg)',
+            opacity: isSelectionMode ? 1 : 0,
+            transform: isSelectionMode ? 'scale(1)' : 'scale(0.9)',
             borderRadius: '50%',
             background: isSelected ? 'var(--color-primary)' : 'var(--color-surface)',
             border: isSelected ? '1.5px solid var(--color-primary)' : '1.5px solid var(--color-border-strong)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'background 0.15s ease, border-color 0.15s ease',
+            transition: 'opacity 150ms ease, transform 150ms var(--ease-out), background-color 150ms ease, border-color 150ms ease',
             boxSizing: 'border-box',
           }}
         >
@@ -733,7 +728,7 @@ function EmployeeRowContent({
               width: isSelectionMode ? 0 : 10,
               opacity: isSelectionMode ? 0 : 1,
               overflow: 'hidden',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 150ms ease',
               marginLeft: isSelectionMode ? 0 : 2,
             }}
           >
