@@ -132,13 +132,13 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                 const isWeekend = d.getDay() === 0 || d.getDay() === 6;
                 return (
                   <th key={date} scope="col" className={todayClass(date)} aria-current={date === today ? 'date' : undefined}>
-                    <span className="week-table__date" style={isWeekend && date !== today ? { color: 'var(--color-weekend)' } : undefined}>
-                      {DAY_NAMES[d.getDay()]} {d.getDate()}
+                    <span className="week-table__date" style={isWeekend ? { color: 'var(--color-weekend)' } : undefined}>
+                      <span className="week-table__date-label">{DAY_NAMES[d.getDay()]} {d.getDate()}</span>
                     </span>
                     <span className="week-table__meta">{schedules.filter((s) => s.work_date === date).length}명</span>
                     <button
                       type="button"
-                      className="ui-button ui-button--quiet ui-button--sm"
+                      className="week-table__fill ui-touch"
                       aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일 채우기`}
                       onClick={() => setFillDate(date)}
                     >
@@ -171,6 +171,8 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                         {(entries.length > 0 ? entries : [null]).map((entry, entryIndex) => {
                           const display = entry && getShiftDisplay(entry.shift_type, entry.custom_label);
                           const time = entry && `${formatTimeHHMM(entry.start_time)}~${formatTimeHHMM(entry.end_time)}`;
+                          const defaults = entry && SHIFT_DEFAULTS[entry.shift_type];
+                          const isChangedTime = !!defaults && time !== `${defaults.start}~${defaults.end}`;
                           return (
                             <button
                               key={entryIndex}
@@ -191,7 +193,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                               {display ? (
                                 <>
                                   <span className="week-table__shift" style={{ color: display.color }}>{display.label}</span>
-                                  <span className="week-table__time">{time}</span>
+                                  <span className={isChangedTime ? 'week-table__time week-table__time--changed' : 'week-table__time'}>{time}</span>
                                 </>
                               ) : (
                                 <span className="week-table__add" aria-hidden="true">+</span>
