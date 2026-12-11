@@ -425,8 +425,8 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
           deleting.length > 0 && (
             <>
               {deleting.length > 1
-                ? `직원 ${new Set(deleting.map((d) => d.employee_id)).size}명의 선택한 근무가 삭제되며 되돌릴 수 없습니다.`
-                : `${deleting[0].employee?.name}님의 ${formatDayLabel(deleting[0].work_date)} 근무가 삭제됩니다.`}
+                ? `직원 ${new Set(deleting.map((d) => d.employee_id)).size}명의 선택한 근무가 삭제됩니다. 삭제한 뒤 Ctrl+Z로 되돌릴 수 있습니다.`
+                : `${deleting[0].employee?.name}님의 ${formatDayLabel(deleting[0].work_date)} 근무가 삭제됩니다. 삭제한 뒤 Ctrl+Z로 되돌릴 수 있습니다.`}
               {deleteError && (
                 <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
                   삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
