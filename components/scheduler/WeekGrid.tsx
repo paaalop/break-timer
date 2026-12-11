@@ -4,6 +4,7 @@ import { forwardRef, useState, useEffect, useMemo } from 'react';
 import type { WorkSchedule, Employee } from '@/types';
 import DayCard from './DayCard';
 import WeekTable from './WeekTable';
+import { useStoredView } from '@/hooks/useStoredView';
 import { getWeekDates, parseDate, formatDateToYYYYMMDD, formatWeekRange } from '@/lib/weekUtils';
 
 interface WeekGridProps {
@@ -23,6 +24,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
   ref
 ) {
   const dates = useMemo(() => getWeekDates(weekStart), [weekStart]);
+  const [view, setView] = useStoredView();
 
   // 기본 활성 날짜: 오늘 날짜가 해당 주차에 포함되면 오늘, 아니면 첫째 날(월요일)
   const [activeDate, setActiveDate] = useState<string>(() => {
@@ -191,10 +193,38 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
         />
       </div>
 
-      {/* 2. 데스크톱 전용 UI (md: 이상): 직원 × 요일 표 */}
+      {/* 2. 데스크톱 전용 UI (md: 이상): 직원 × 요일 표 또는 요일 카드 */}
       <div className="hidden md:block">
         {emptyState}
-        <WeekTable weekStart={weekStart} schedules={schedules} employees={employees} />
+        <div className="view-toggle" role="group" aria-label="보기 방식">
+          {([['table', '표'], ['card', '카드']] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className="view-toggle__button"
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {view === 'table' ? (
+          <WeekTable weekStart={weekStart} schedules={schedules} employees={employees} />
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
+            {dates.map((date) => (
+              <DayCard
+                key={date}
+                date={date}
+                schedules={schedules.filter((s) => s.work_date === date)}
+                employees={employees}
+                onBreakClick={onBreakClick}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

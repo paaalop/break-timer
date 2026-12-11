@@ -63,7 +63,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   return (
     <>
       <div className="week-table-scroll">
-        <table className="week-table">
+        <table className="week-table" aria-label="직원별 주간 근무표">
           <thead>
             <tr>
               <th scope="col">직원</th>
