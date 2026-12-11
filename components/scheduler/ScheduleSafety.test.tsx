@@ -124,3 +124,16 @@ describe('desktop time typing', () => {
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
   });
 });
+
+describe('focus when opened by touch', () => {
+  afterEach(() => { delete document.documentElement.dataset.input; });
+
+  it('focuses the sheet itself so no button looks selected', async () => {
+    render(<EmployeeRow schedule={schedule} isSelected={false} onToggleSelect={vi.fn()} variant="mobile" />);
+    fireEvent.pointerDown(screen.getByText('테스트직원'));
+    document.documentElement.dataset.input = 'pointer';
+    fireEvent.click(screen.getByText('테스트직원'));
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveFocus());
+  });
+});

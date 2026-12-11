@@ -113,7 +113,9 @@ export default function Overlay({
       // 삭제처럼 위험한 버튼(data-skip-autofocus)에는 첫 포커스를 주지 않는다.
       const firstFocusable = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [])
         .find((element) => !element.hasAttribute('data-skip-autofocus'));
-      (firstFocusable ?? panelRef.current)?.focus();
+      // 터치·마우스로 열면 버튼에 포커스 테두리가 보이지 않도록 팝업 자체에 둔다.
+      const openedByPointer = document.documentElement.dataset.input === 'pointer';
+      (openedByPointer ? panelRef.current : firstFocusable ?? panelRef.current)?.focus();
     }, 0);
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -137,7 +139,7 @@ export default function Overlay({
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {

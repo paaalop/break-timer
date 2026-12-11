@@ -497,6 +497,11 @@ textarea {
   width: 100%;
 }
 
+.ui-dialog:focus,
+.ui-bottom-sheet:focus {
+  outline: none;
+}
+
 .ui-bottom-sheet {
   background: var(--color-surface);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
