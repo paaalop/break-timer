@@ -3,11 +3,12 @@
 import { useMemo, useState } from 'react';
 import type { WorkSchedule, Employee, ShiftType } from '@/types';
 import { getShiftDisplay, SHIFT_DEFAULTS, SHIFT_LABELS } from '@/lib/constants';
-import { formatDateToYYYYMMDD, getWeekDates, parseDate } from '@/lib/weekUtils';
+import { formatDateToYYYYMMDD, formatDayLabel, getWeekDates, parseDate } from '@/lib/weekUtils';
 import { formatTimeHHMM } from '@/lib/timeUtils';
 import { formatHours, getPaidMinutes } from '@/lib/workHours';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { ShiftBottomSheet } from './EmployeeRow';
 import { SyncBottomSheet } from './DayCard';
 
@@ -79,10 +80,13 @@ function newSchedule(employee: Employee, date: string): WorkSchedule {
 }
 
 export default function WeekTable({ weekStart, schedules, employees }: WeekTableProps) {
-  const { syncDaySchedules } = useScheduleStore();
+  const { syncDaySchedules, deleteSchedule } = useScheduleStore();
   const [editing, setEditing] = useState<WorkSchedule | null>(null);
   const [fillDate, setFillDate] = useState<string | null>(null);
   const [isFilling, setIsFilling] = useState(false);
+  const [deleting, setDeleting] = useState<WorkSchedule | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
   const dates = useMemo(() => getWeekDates(weekStart), [weekStart]);
   const today = formatDateToYYYYMMDD(new Date());
 
@@ -94,6 +98,25 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
     });
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   }, [employees, schedules]);
+
+  const closeDeleteConfirm = () => {
+    setDeleting(null);
+    setDeleteError(false);
+  };
+
+  const handleDelete = async () => {
+    if (!deleting) return;
+    setIsDeleting(true);
+    setDeleteError(false);
+    try {
+      await deleteSchedule(deleting.id);
+      closeDeleteConfirm();
+    } catch {
+      setDeleteError(true);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const todayClass = (date: string) => (date === today ? 'week-table__today' : undefined);
 
@@ -156,7 +179,12 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                               data-row={rowIndex}
                               data-col={colIndex}
                               aria-label={display ? `${dateLabel} ${display.label} ${time} 수정` : `${dateLabel} 근무 추가`}
-                              title="더블클릭 또는 Enter로 열기"
+                              title="더블클릭 또는 Enter로 열기, Delete로 삭제"
+                              onKeyDown={(event) => {
+                                if (!entry || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
+                                event.preventDefault();
+                                setDeleting({ ...entry, employee });
+                              }}
                               disabled={!entry && employee.is_deleted}
                               {...cellHandlers(() => setEditing(entry ? { ...entry, employee } : newSchedule(employee, date)))}
                             >
@@ -207,6 +235,28 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
           onClose={() => setEditing(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={!!deleting}
+        title="이 근무를 삭제하시겠습니까?"
+        description={
+          deleting && (
+            <>
+              {deleting.employee?.name}님의 {formatDayLabel(deleting.work_date)} 근무가 삭제됩니다.
+              {deleteError && (
+                <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
+                  삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
+                </div>
+              )}
+            </>
+          )
+        }
+        confirmLabel="삭제"
+        danger
+        pending={isDeleting}
+        onClose={closeDeleteConfirm}
+        onConfirm={handleDelete}
+      />
 
       {fillDate && (
         <SyncBottomSheet

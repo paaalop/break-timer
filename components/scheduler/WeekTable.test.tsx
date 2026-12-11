@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeekTable from './WeekTable';
 import type { Employee, WorkSchedule } from '@/types';
 
-const { save } = vi.hoisted(() => ({ save: vi.fn() }));
+const { save, remove } = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn() }));
 vi.mock('@/store/useScheduleStore', () => ({
-  useScheduleStore: () => ({ upsertSchedule: save, deleteSchedule: vi.fn(), deleteSchedules: vi.fn(), syncDaySchedules: vi.fn() }),
+  useScheduleStore: () => ({ upsertSchedule: save, deleteSchedule: remove, deleteSchedules: vi.fn(), syncDaySchedules: vi.fn() }),
 }));
 
 const employee: Employee = { id: 'e', name: '테스트직원', available_roles: ['cashier'], available_days: [1], default_shift_types: ['close'], is_deleted: false, created_at: '' };
@@ -15,7 +15,10 @@ const schedule: WorkSchedule = {
   break_start_time: null, break_end_time: null, created_at: '', updated_at: '', employee,
 };
 
-beforeEach(() => save.mockReset().mockResolvedValue(undefined));
+beforeEach(() => {
+  save.mockReset().mockResolvedValue(undefined);
+  remove.mockReset().mockResolvedValue(undefined);
+});
 
 describe('WeekTable', () => {
   it('shows the weekly total and edits an existing shift', () => {
@@ -45,6 +48,23 @@ describe('WeekTable', () => {
     expect(screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('deletes the selected shift with the Delete key only after confirmation', async () => {
+    render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
+    screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' }).focus();
+    await userEvent.keyboard('{Delete}');
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('s'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('ignores the Delete key on an empty cell', async () => {
+    render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
+    screen.getByRole('button', { name: '테스트직원 8일 근무 추가' }).focus();
+    await userEvent.keyboard('{Delete}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('adds a shift with the default type only after saving', async () => {
