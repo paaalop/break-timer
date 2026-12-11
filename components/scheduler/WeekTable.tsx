@@ -20,6 +20,46 @@ interface WeekTableProps {
 const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 const SHIFT_ORDER: ShiftType[] = ['open', 'close', 'oma', 'part_open', 'part_close', 'part'];
 
+const ARROW_STEPS: Record<string, [row: number, col: number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
+
+/** 방향키로 이웃 칸으로 이동한다. 비활성 칸은 건너뛴다. */
+function moveBetweenCells(event: React.KeyboardEvent<HTMLTableSectionElement>) {
+  const step = ARROW_STEPS[event.key];
+  const current = (event.target as HTMLElement).closest<HTMLElement>('[data-row]');
+  if (!step || !current || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+
+  let row = Number(current.dataset.row) + step[0];
+  let col = Number(current.dataset.col) + step[1];
+  for (;;) {
+    const next = event.currentTarget.querySelector<HTMLButtonElement>(`[data-row="${row}"][data-col="${col}"]`);
+    if (!next) return;
+    if (!next.disabled) {
+      next.focus();
+      return;
+    }
+    row += step[0];
+    col += step[1];
+  }
+}
+
+/** 한 번 클릭은 칸 선택, 더블클릭이나 Enter·Space는 열기 */
+function cellHandlers(open: () => void) {
+  return {
+    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+      // 키보드로 누른 클릭은 detail이 0이다.
+      if (event.detail === 0) open();
+      else event.currentTarget.focus();
+    },
+    onDoubleClick: open,
+  };
+}
+
 function newSchedule(employee: Employee, date: string): WorkSchedule {
   const shift = employee.default_shift_types[0] ?? 'open';
   return {
@@ -87,8 +127,8 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
               <th scope="col" className="week-table__total">주간 합계</th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((employee) => {
+          <tbody onKeyDown={moveBetweenCells}>
+            {rows.map((employee, rowIndex) => {
               const own = schedules.filter((s) => s.employee_id === employee.id);
               const totalMinutes = own.reduce((sum, s) => sum + getPaidMinutes({ ...s, employee }), 0);
               return (
@@ -99,39 +139,38 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                       <EmployeeBadges roles={employee.available_roles ?? []} isMinor={employee.is_minor} />
                     </span>
                   </th>
-                  {dates.map((date) => {
+                  {dates.map((date, colIndex) => {
                     const entries = own.filter((s) => s.work_date === date);
                     const dateLabel = `${employee.name} ${parseDate(date).getDate()}일`;
                     return (
                       <td key={date} className={todayClass(date)}>
-                        {entries.length === 0 ? (
-                          <button
-                            type="button"
-                            className="week-table__cell"
-                            aria-label={`${dateLabel} 근무 추가`}
-                            disabled={employee.is_deleted}
-                            onClick={() => setEditing(newSchedule(employee, date))}
-                          >
-                            <span className="week-table__add" aria-hidden="true">+</span>
-                          </button>
-                        ) : (
-                          entries.map((entry) => {
-                            const display = getShiftDisplay(entry.shift_type, entry.custom_label);
-                            const time = `${formatTimeHHMM(entry.start_time)}~${formatTimeHHMM(entry.end_time)}`;
-                            return (
-                              <button
-                                key={entry.id}
-                                type="button"
-                                className="week-table__cell"
-                                aria-label={`${dateLabel} ${display.label} ${time} 수정`}
-                                onClick={() => setEditing({ ...entry, employee })}
-                              >
-                                <span className="week-table__shift" style={{ color: display.color }}>{display.label}</span>
-                                <span className="week-table__time">{time}</span>
-                              </button>
-                            );
-                          })
-                        )}
+                        {/* 빈 칸과 근무 칸이 같은 버튼을 재사용해야 저장 후에도 선택이 유지된다. */}
+                        {(entries.length > 0 ? entries : [null]).map((entry, entryIndex) => {
+                          const display = entry && getShiftDisplay(entry.shift_type, entry.custom_label);
+                          const time = entry && `${formatTimeHHMM(entry.start_time)}~${formatTimeHHMM(entry.end_time)}`;
+                          return (
+                            <button
+                              key={entryIndex}
+                              type="button"
+                              className="week-table__cell"
+                              data-row={rowIndex}
+                              data-col={colIndex}
+                              aria-label={display ? `${dateLabel} ${display.label} ${time} 수정` : `${dateLabel} 근무 추가`}
+                              title="더블클릭 또는 Enter로 열기"
+                              disabled={!entry && employee.is_deleted}
+                              {...cellHandlers(() => setEditing(entry ? { ...entry, employee } : newSchedule(employee, date)))}
+                            >
+                              {display ? (
+                                <>
+                                  <span className="week-table__shift" style={{ color: display.color }}>{display.label}</span>
+                                  <span className="week-table__time">{time}</span>
+                                </>
+                              ) : (
+                                <span className="week-table__add" aria-hidden="true">+</span>
+                              )}
+                            </button>
+                          );
+                        })}
                       </td>
                     );
                   })}

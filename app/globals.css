@@ -1056,6 +1056,8 @@ textarea {
 }
 
 .week-table__cell {
+  touch-action: manipulation;
+  user-select: none;
   align-items: center;
   background: transparent;
   border: 0;
@@ -1071,7 +1073,9 @@ textarea {
   background: var(--color-muted-bg-hover);
 }
 
+.week-table__cell:focus,
 .week-table__cell:focus-visible {
+  background: var(--color-muted-bg-hover);
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
@@ -1096,7 +1100,7 @@ textarea {
 }
 
 .week-table__cell:hover .week-table__add,
-.week-table__cell:focus-visible .week-table__add {
+.week-table__cell:focus .week-table__add {
   opacity: 1;
 }
 

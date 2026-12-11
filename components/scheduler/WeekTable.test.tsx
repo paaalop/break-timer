@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeekTable from './WeekTable';
 import type { Employee, WorkSchedule } from '@/types';
@@ -20,13 +21,35 @@ describe('WeekTable', () => {
   it('shows the weekly total and edits an existing shift', () => {
     render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
     expect(screen.getByText('8시간')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' }));
+    fireEvent.doubleClick(screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' }));
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: '근무 삭제' })).toBeInTheDocument();
+  });
+
+  it('selects on a single click without opening', () => {
+    render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
+    const cell = screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' });
+    fireEvent.click(cell, { detail: 1 });
+    expect(cell).toHaveFocus();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('moves with arrow keys and opens with Enter', async () => {
+    const second: Employee = { ...employee, id: 'f', name: '하직원' };
+    render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee, second]} />);
+    screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: '테스트직원 8일 근무 추가' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: '하직원 8일 근무 추가' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}{ArrowUp}{ArrowUp}{ArrowLeft}');
+    expect(screen.getByRole('button', { name: '테스트직원 7일 오픈 10:30~20:00 수정' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('adds a shift with the default type only after saving', async () => {
     render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
-    fireEvent.click(screen.getByRole('button', { name: '테스트직원 8일 근무 추가' }));
+    fireEvent.doubleClick(screen.getByRole('button', { name: '테스트직원 8일 근무 추가' }));
     expect(save).not.toHaveBeenCalled();
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).queryByRole('button', { name: '근무 삭제' })).not.toBeInTheDocument();
