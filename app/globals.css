@@ -979,6 +979,24 @@ textarea {
   width: 88px;
 }
 
+.week-table__day {
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  display: block;
+  padding: var(--space-1) 0;
+  width: 100%;
+}
+
+.week-table__day:hover {
+  background: var(--color-muted-bg-hover);
+}
+
+.week-table__day:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+
 .week-table__date {
   display: block;
   font-size: var(--text-label-size);

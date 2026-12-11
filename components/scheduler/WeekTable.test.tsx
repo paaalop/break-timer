@@ -24,6 +24,15 @@ describe('WeekTable', () => {
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: '근무 삭제' })).toBeInTheDocument();
   });
 
+  it('opens the day card from the column header', () => {
+    render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
+    fireEvent.click(screen.getByRole('button', { name: '12월 7일 근무 보기' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAccessibleName('12/07 (월) 근무');
+    expect(within(dialog).getByRole('button', { name: /근무자 추가/ })).toBeInTheDocument();
+    expect(within(dialog).getByRole('checkbox', { name: '전체 선택' })).toBeInTheDocument();
+  });
+
   it('adds a shift with the default type only after saving', async () => {
     render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
     fireEvent.click(screen.getByRole('button', { name: '테스트직원 8일 근무 추가' }));
