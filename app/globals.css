@@ -964,8 +964,7 @@ textarea {
 
 .week-table th,
 .week-table td {
-  border-bottom: 1px solid var(--color-border);
-  /* 세로선은 연하게: 줄 구분은 가로선과 줄무늬가 맡는다. */
+  /* 가로선 없이 줄무늬로 행을 구분하고, 세로선은 연하게 둔다. */
   border-right: 1px solid var(--color-muted-bg);
   padding: 0;
   text-align: center;
@@ -974,10 +973,6 @@ textarea {
 
 .week-table tr > :last-child {
   border-right: 0;
-}
-
-.week-table tfoot tr > * {
-  border-bottom: 0;
 }
 
 .week-table thead th,
