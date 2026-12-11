@@ -159,3 +159,54 @@ describe('WeekTable multiple selection', () => {
     expect(selectedCount()).toBe(0);
   });
 });
+
+describe('WeekTable copy and paste', () => {
+  const second: Employee = { ...employee, id: 'f', name: '하직원' };
+  const vacation: WorkSchedule = { ...schedule, id: 's2', work_date: '2026-12-08', shift_type: 'close', custom_label: '월차', start_time: '12:00', end_time: '17:00' };
+  const renderTable = () => render(<WeekTable weekStart="2026-12-07" schedules={[schedule, vacation]} employees={[employee, second]} />);
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+  const press = (target: HTMLElement, key: 'c' | 'v') => fireEvent.keyDown(target, { key, code: `Key${key.toUpperCase()}`, ctrlKey: true });
+
+  it('fills every selected empty cell with the copied shift without asking', async () => {
+    renderTable();
+    press(cell(/^테스트직원 7일/), 'c');
+    fireEvent.mouseDown(cell(/^하직원 7일/));
+    fireEvent.mouseDown(cell(/^하직원 9일/), { shiftKey: true });
+    fireEvent.mouseUp(window);
+    press(cell(/^하직원 9일/), 'v');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(3));
+    expect(save.mock.calls.map(([input]) => [input.employee_id, input.work_date, input.shift_type, input.id])).toEqual([
+      ['f', '2026-12-07', 'open', undefined],
+      ['f', '2026-12-08', 'open', undefined],
+      ['f', '2026-12-09', 'open', undefined],
+    ]);
+  });
+
+  it('keeps the copied shape and custom label when pasting several shifts', async () => {
+    renderTable();
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.mouseDown(cell(/^테스트직원 8일/), { shiftKey: true });
+    fireEvent.mouseUp(window);
+    press(cell(/^테스트직원 8일/), 'c');
+    fireEvent.mouseDown(cell(/^하직원 10일/));
+    fireEvent.mouseUp(window);
+    press(cell(/^하직원 10일/), 'v');
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({
+      employee_id: 'f', work_date: '2026-12-11', shift_type: 'close', custom_label: '월차', start_time: '12:00', end_time: '17:00',
+    }));
+  });
+
+  it('asks before overwriting an existing shift', async () => {
+    renderTable();
+    press(cell(/^테스트직원 7일/), 'c');
+    fireEvent.mouseDown(cell(/^테스트직원 8일/));
+    fireEvent.mouseUp(window);
+    press(cell(/^테스트직원 8일/), 'v');
+    expect(screen.getByRole('dialog')).toHaveTextContent('기존 근무 1건이 바뀝니다');
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '바꾸기' }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', shift_type: 'open', custom_label: null })));
+  });
+});

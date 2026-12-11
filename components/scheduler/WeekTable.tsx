@@ -1,11 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import type { WorkSchedule, Employee, ShiftType } from '@/types';
+import type { WorkSchedule, Employee, ShiftType, UpsertScheduleInput } from '@/types';
 import { getShiftDisplay, SHIFT_DEFAULTS, SHIFT_LABELS } from '@/lib/constants';
 import { formatDateToYYYYMMDD, formatDayLabel, getWeekDates, parseDate } from '@/lib/weekUtils';
 import { formatTimeHHMM } from '@/lib/timeUtils';
 import { formatHours, getPaidMinutes } from '@/lib/workHours';
+import { copyShifts, planPaste, type CopiedShift } from '@/lib/scheduleClipboard';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import { cellKey, useCellSelection, type Cell } from '@/hooks/useCellSelection';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
@@ -42,6 +43,14 @@ function findNextCell(body: HTMLElement, from: Cell, [rowStep, colStep]: [number
   }
 }
 
+// 주를 넘겨서도 붙여넣을 수 있도록 컴포넌트 밖에 둔다.
+let clipboard: CopiedShift[] = [];
+
+const toCell = (key: string): Cell => {
+  const [row, col] = key.split('-').map(Number);
+  return { row, col };
+};
+
 function newSchedule(employee: Employee, date: string): WorkSchedule {
   const shift = employee.default_shift_types[0] ?? 'open';
   return {
@@ -61,7 +70,7 @@ function newSchedule(employee: Employee, date: string): WorkSchedule {
 }
 
 export default function WeekTable({ weekStart, schedules, employees }: WeekTableProps) {
-  const { syncDaySchedules, deleteSchedule, deleteSchedules } = useScheduleStore();
+  const { syncDaySchedules, deleteSchedule, deleteSchedules, upsertSchedule } = useScheduleStore();
   const selection = useCellSelection();
   const [editing, setEditing] = useState<WorkSchedule | null>(null);
   const [fillDate, setFillDate] = useState<string | null>(null);
@@ -69,6 +78,10 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   const [deleting, setDeleting] = useState<WorkSchedule[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
+  const [overwriting, setOverwriting] = useState<UpsertScheduleInput[]>([]);
+  const [isPasting, setIsPasting] = useState(false);
+  const [pasteError, setPasteError] = useState(false);
+  const [notice, setNotice] = useState('');
   const dates = useMemo(() => getWeekDates(weekStart), [weekStart]);
   const today = formatDateToYYYYMMDD(new Date());
 
@@ -103,7 +116,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   };
 
   const schedulesInCell = (key: string) => {
-    const [row, col] = key.split('-').map(Number);
+    const { row, col } = toCell(key);
     const employee = rows[row];
     if (!employee) return [];
     return schedules
@@ -111,10 +124,81 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
       .map((s) => ({ ...s, employee }));
   };
 
+  const copy = (cells: Cell[]) => {
+    const copied = copyShifts(cells, (cell) => schedulesInCell(cellKey(cell))[0]);
+    if (copied.length === 0) return;
+    clipboard = copied;
+    setNotice(`근무 ${copied.length}건을 복사했습니다. 붙여넣을 칸을 선택하고 Ctrl+V를 누르세요.`);
+  };
+
+  const closePasteConfirm = () => {
+    setOverwriting([]);
+    setPasteError(false);
+  };
+
+  const savePaste = async (inputs: UpsertScheduleInput[]) => {
+    setIsPasting(true);
+    setPasteError(false);
+    try {
+      for (const input of inputs) await upsertSchedule(input);
+      closePasteConfirm();
+      setNotice(`근무 ${inputs.length}건을 붙여넣었습니다.`);
+    } catch {
+      setPasteError(true);
+      setNotice('붙여넣기를 끝내지 못했습니다. 일부만 저장됐을 수 있으니 근무표를 확인해 주세요.');
+    } finally {
+      setIsPasting(false);
+    }
+  };
+
+  const paste = (cells: Cell[]) => {
+    if (isPasting) return;
+    const inputs = planPaste(clipboard, cells).flatMap(({ cell, shift }): UpsertScheduleInput[] => {
+      const employee = rows[cell.row];
+      const date = dates[cell.col];
+      if (!employee || !date || employee.is_deleted) return [];
+      const existing = schedulesInCell(cellKey(cell))[0];
+      const isSame = existing
+        && existing.shift_type === shift.shift_type
+        && (existing.custom_label ?? null) === shift.custom_label
+        && existing.start_time === shift.start_time
+        && existing.end_time === shift.end_time;
+      if (isSame) return [];
+      return [{
+        id: existing?.id,
+        employee_id: employee.id,
+        work_date: date,
+        shift_type: shift.shift_type,
+        custom_label: shift.custom_label,
+        start_time: shift.start_time,
+        end_time: shift.end_time,
+        break_start_time: null,
+        break_end_time: null,
+      }];
+    });
+    if (inputs.length === 0) return;
+    // 기존 근무가 바뀔 때만 먼저 묻는다.
+    if (inputs.some((input) => input.id)) setOverwriting(inputs);
+    else void savePaste(inputs);
+  };
+
   const handleCellKeys = (event: React.KeyboardEvent<HTMLTableSectionElement>) => {
     const target = (event.target as HTMLElement).closest<HTMLElement>('[data-row]');
-    if (!target || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!target || event.altKey) return;
     const current = { row: Number(target.dataset.row), col: Number(target.dataset.col) };
+    const chosen = selection.selected.size > 0 ? [...selection.selected].map(toCell) : [current];
+
+    if (event.ctrlKey || event.metaKey) {
+      // 한글 입력 상태에서도 동작하도록 물리 키(code)로 확인한다.
+      if (event.code === 'KeyC' || event.key.toLowerCase() === 'c') {
+        event.preventDefault();
+        copy(chosen);
+      } else if (event.code === 'KeyV' || event.key.toLowerCase() === 'v') {
+        event.preventDefault();
+        paste(chosen);
+      }
+      return;
+    }
 
     if (event.key === 'Escape') {
       selection.clear();
@@ -123,8 +207,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       // 선택한 칸이 있으면 전부, 없으면 지금 있는 칸만. 빈 칸은 건수에 들어가지 않는다.
-      const keys = selection.selected.size > 0 ? [...selection.selected] : [cellKey(current)];
-      const targets = keys.flatMap(schedulesInCell);
+      const targets = chosen.map(cellKey).flatMap(schedulesInCell);
       if (targets.length > 0) setDeleting(targets);
       return;
     }
@@ -203,7 +286,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                               data-row={rowIndex}
                               data-col={colIndex}
                               aria-label={display ? `${dateLabel} ${display.label} ${time} 수정` : `${dateLabel} 근무 추가`}
-                              title="더블클릭·Enter로 열기 / 드래그·Shift·Ctrl로 여러 칸 선택 / Delete로 삭제"
+                              title="더블클릭·Enter로 열기 / 드래그·Shift·Ctrl로 여러 칸 선택 / Ctrl+C·V로 복사·붙여넣기 / Delete로 삭제"
                               data-selected={isSelected}
                               aria-pressed={isSelected}
                               disabled={!entry && employee.is_deleted}
@@ -265,6 +348,8 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
         </table>
       </div>
 
+      <p role="status" className="ui-caption week-table__notice">{notice}</p>
+
       {editing && (
         <ShiftBottomSheet
           key={editing.id || `${editing.employee_id}-${editing.work_date}`}
@@ -296,6 +381,25 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
         pending={isDeleting}
         onClose={closeDeleteConfirm}
         onConfirm={handleDelete}
+      />
+
+      <ConfirmDialog
+        open={overwriting.length > 0}
+        title={`기존 근무 ${overwriting.filter((input) => input.id).length}건이 바뀝니다`}
+        description={
+          <>
+            붙여넣으면 이미 등록된 근무의 타입과 시간이 복사한 내용으로 바뀝니다.
+            {pasteError && (
+              <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
+                붙여넣기를 끝내지 못했습니다. 근무표를 확인한 뒤 다시 시도해 주세요.
+              </div>
+            )}
+          </>
+        }
+        confirmLabel="바꾸기"
+        pending={isPasting}
+        onClose={closePasteConfirm}
+        onConfirm={() => savePaste(overwriting)}
       />
 
       {fillDate && (

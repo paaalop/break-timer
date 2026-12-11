@@ -35,6 +35,7 @@
 - `components/scheduler/WeekTable.tsx`: PC 직원 × 요일 근무표.
 - `hooks/useCellSelection.ts`: 주간 표의 여러 칸 선택.
 - `hooks/useStoredView.ts`: PC 근무표의 표·카드 보기 선택 저장.
+- `lib/scheduleClipboard.ts`: 주간 표의 근무 복사·붙여넣기 계산.
 - `lib/workHours.ts`: 휴게를 뺀 인정 근무시간 계산.
 - `components/ui/ShiftTypePicker.tsx`: 직원·근무 수정에서 공유하는 근무 타입과 파트 세부 유형 선택.
 - `components/ui/`: 공통 입력·날짜 탐색·아바타·모달 UI.

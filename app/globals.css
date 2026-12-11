@@ -1113,6 +1113,14 @@ textarea {
 .week-table__cell[data-selected="true"],
 .week-table__cell[data-selected="true"]:hover {
   background: var(--color-selection);
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.week-table__notice {
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0 0;
+  min-height: var(--text-caption-line);
 }
 
 .week-table__shift {
