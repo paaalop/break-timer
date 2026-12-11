@@ -1026,6 +1026,13 @@ textarea {
 
 .week-table__date {
   display: block;
+  font-size: var(--text-overlay-title-size);
+  font-weight: 700;
+  line-height: var(--text-overlay-title-line);
+}
+
+.week-table .week-table__headcount > * {
+  color: var(--color-neutral-dark);
   font-size: var(--text-label-size);
   font-weight: 700;
 }

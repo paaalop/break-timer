@@ -135,7 +135,6 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                     <span className="week-table__date" style={isWeekend ? { color: 'var(--color-weekend)' } : undefined}>
                       <span className="week-table__date-label">{DAY_NAMES[d.getDay()]} {d.getDate()}</span>
                     </span>
-                    <span className="week-table__meta">{schedules.filter((s) => s.work_date === date).length}명</span>
                     <button
                       type="button"
                       className="week-table__fill ui-touch"
@@ -222,6 +221,13 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                     return count > 0 ? <div key={type}>{SHIFT_LABELS[type]} {count}</div> : null;
                   })}
                 </td>
+              ))}
+              <td className="week-table__total" />
+            </tr>
+            <tr className="week-table__headcount">
+              <th scope="row">총원</th>
+              {dates.map((date) => (
+                <td key={date}>{schedules.filter((s) => s.work_date === date).length}명</td>
               ))}
               <td className="week-table__total" />
             </tr>
