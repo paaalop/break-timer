@@ -58,9 +58,9 @@ export function isFixedPartShift(shift: ShiftType): boolean {
 
 // 근무 타입별 텍스트 색상
 export const SHIFT_TEXT_COLOR: Record<ShiftType, string> = {
-  open: 'var(--color-warning)',
-  close: 'var(--color-info)',
-  oma: 'var(--color-danger)',
+  open: 'var(--color-shift-open)',
+  close: 'var(--color-shift-close)',
+  oma: 'var(--color-shift-oma)',
   part: 'var(--color-shift-part)',
   part_open: 'var(--color-shift-part)',
   part_close: 'var(--color-shift-part)',
@@ -71,7 +71,7 @@ export const SHIFT_DEFAULTS: Record<ShiftType, { start: string; end: string }> =
   open:  { start: '10:30', end: '20:00' },
   close: { start: '12:00', end: '21:30' },
   oma:   { start: '10:30', end: '21:30' },
-  part:  { start: '10:00', end: '15:00' },
+  part:  { start: '10:30', end: '15:00' },
   part_open: { start: '10:30', end: '14:00' },
   part_close: { start: '18:30', end: '21:30' },
 };

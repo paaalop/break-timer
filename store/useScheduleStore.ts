@@ -42,6 +42,32 @@ function cleanTimeHHMM(timeStr?: string | null): string {
   return timeStr.slice(0, 5);
 }
 
+/** 자동 채우기가 추가할 근무 목록. 확인창의 건수와 실제 저장이 같은 결과를 쓴다. */
+export function getAutoFillTargets(weekStart: string, schedules: WorkSchedule[], employees: Employee[]): UpsertScheduleInput[] {
+  const activeEmployees = employees.filter((e) => !e.is_deleted);
+
+  return getWeekDates(weekStart).flatMap((date) => {
+    // 일요일: 0, 월: 1, ..., 토: 6
+    const dayOfWeek = parseDate(date).getDay() as Employee['available_days'][number];
+    const assignedIds = new Set(schedules.filter((s) => s.work_date === date).map((s) => s.employee_id));
+
+    return activeEmployees
+      .filter((emp) => emp.available_days.includes(dayOfWeek) && !assignedIds.has(emp.id))
+      .map((emp) => {
+        const shift = emp.default_shift_types[0] ?? 'open';
+        return {
+          employee_id: emp.id,
+          work_date: date,
+          shift_type: shift,
+          start_time: SHIFT_DEFAULTS[shift].start,
+          end_time: SHIFT_DEFAULTS[shift].end,
+          break_start_time: null,
+          break_end_time: null,
+        };
+      });
+  });
+}
+
 function normalizeSchedule(s: WorkSchedule): WorkSchedule {
   return {
     ...s,
@@ -110,8 +136,8 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
       const normalized = ((data as WorkSchedule[]) ?? []).map(normalizeSchedule);
       set({ schedules: normalized, isLoading: false });
     } catch (err) {
-      const message = err instanceof Error ? err.message : '스케줄 조회 실패';
-      set({ error: message, isLoading: false });
+      console.error('[fetchSchedules]', err);
+      set({ error: '근무표를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 불러와 주세요.', isLoading: false });
     }
   },
 
@@ -334,8 +360,8 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
       // silent 재조회로 화면 언마운트 및 스크롤 튐 방지
       await get().fetchSchedules(get().selectedWeekStart, true);
     } catch (err) {
-      const message = err instanceof Error ? err.message : '스케줄 저장 실패';
-      set({ error: message });
+      console.error('[upsertSchedule]', err);
+      set({ error: '근무를 저장하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.' });
       throw err;
     }
   },
@@ -361,8 +387,9 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
         schedules: state.schedules.filter((s) => s.id !== id),
       }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : '스케줄 삭제 실패';
-      set({ error: message });
+      console.error('[deleteSchedule]', err);
+      set({ error: '근무를 삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.' });
+      throw err;
     }
   },
 
@@ -390,8 +417,9 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
         schedules: state.schedules.filter((s) => !idSet.has(s.id)),
       }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : '스케줄 일괄 삭제 실패';
-      set({ error: message });
+      console.error('[deleteSchedules]', err);
+      set({ error: '근무를 삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.' });
+      throw err;
     }
   },
 
@@ -399,41 +427,15 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const { schedules, upsertSchedule } = get();
-      const dates = getWeekDates(weekStart);
-      const activeEmployees = employees.filter((e) => !e.is_deleted);
-
-      for (const date of dates) {
-        // 일요일: 0, 월: 1, ..., 토: 6
-        const dayOfWeek = parseDate(date).getDay();
-        const currentDaySchedules = schedules.filter((s) => s.work_date === date);
-        const assignedIds = new Set(currentDaySchedules.map((s) => s.employee_id));
-
-        for (const emp of activeEmployees) {
-          // 해당 요일 근무 가능한 직원이며 아직 배정되지 않은 경우
-          if (emp.available_days.includes(dayOfWeek as import('@/types').DayOfWeek) && !assignedIds.has(emp.id)) {
-            const defaultShift = emp.default_shift_types[0] ?? 'open';
-            const defaults = SHIFT_DEFAULTS[defaultShift];
-            const startTime = defaults.start;
-            const endTime = defaults.end;
-
-            await upsertSchedule({
-              employee_id: emp.id,
-              work_date: date,
-              shift_type: defaultShift,
-              start_time: startTime,
-              end_time: endTime,
-              break_start_time: null,
-              break_end_time: null,
-            });
-          }
-        }
+      for (const target of getAutoFillTargets(weekStart, schedules, employees)) {
+        await upsertSchedule(target);
       }
 
       await get().fetchSchedules(weekStart, true);
       set({ isLoading: false });
     } catch (err) {
-      const message = err instanceof Error ? err.message : '스케줄 자동 채우기 실패';
-      set({ error: message, isLoading: false });
+      console.error('[autoFillWeekSchedules]', err);
+      set({ error: '자동 채우기를 끝내지 못했습니다. 일부만 추가됐을 수 있으니 근무표를 확인한 뒤 다시 실행해 주세요.', isLoading: false });
     }
   },
 
@@ -492,8 +494,8 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
       await get().fetchSchedules(get().selectedWeekStart, true);
       set({ isLoading: false });
     } catch (err) {
-      const message = err instanceof Error ? err.message : '직원 정보 동기화 실패';
-      set({ error: message, isLoading: false });
+      console.error('[syncDaySchedules]', err);
+      set({ error: '근무를 채우지 못했습니다. 해당 날짜의 근무를 확인한 뒤 다시 시도해 주세요.', isLoading: false });
       throw err;
     }
   },

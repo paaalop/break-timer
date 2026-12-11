@@ -54,13 +54,14 @@ export function shiftWeek(weekStart: string, direction: 1 | -1): string {
   return formatDateToYYYYMMDD(d);
 }
 
-/** yy.mm.dd~dd 형태의 주 표시 문자열 */
+/** 주 표시 문자열: 'yy.mm.dd~dd', 달이 넘어가면 'yy.mm.dd~mm.dd', 해가 넘어가면 'yy.mm.dd~yy.mm.dd' */
 export function formatWeekRange(weekStart: string): string {
   const dates = getWeekDates(weekStart);
   const start = dates[0];
   const end = dates[dates.length - 1];
   const [sy, sm, sd] = start.split('-');
-  const [, , ed] = end.split('-');
+  const [ey, em, ed] = end.split('-');
   const yy = sy.slice(2); // 4자리 연도 → 2자리
-  return `${yy}.${sm}.${sd}~${ed}`;
+  const endLabel = sy !== ey ? `${ey.slice(2)}.${em}.${ed}` : sm !== em ? `${em}.${ed}` : ed;
+  return `${yy}.${sm}.${sd}~${endLabel}`;
 }

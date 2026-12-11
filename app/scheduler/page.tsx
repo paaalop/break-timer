@@ -8,7 +8,8 @@ import BreakWarningBanner from '@/components/scheduler/BreakWarningBanner';
 import ManualBreakModal from '@/components/scheduler/ManualBreakModal';
 import DateNavigator from '@/components/ui/DateNavigator';
 import PageHeader from '@/components/ui/PageHeader';
-import { useScheduleStore } from '@/store/useScheduleStore';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { useScheduleStore, getAutoFillTargets } from '@/store/useScheduleStore';
 import { useEmployeeStore } from '@/store/useEmployeeStore';
 import { shiftWeek, formatWeekRange } from '@/lib/weekUtils';
 import { useRefetchOnFocus } from '@/hooks/useRefetchOnFocus';
@@ -29,6 +30,12 @@ export default function SchedulerPage() {
   const captureRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const [manualBreakTarget, setManualBreakTarget] = useState<WorkSchedule | null>(null);
+  const [showAutoFillConfirm, setShowAutoFillConfirm] = useState(false);
+  const autoFillCount = showAutoFillConfirm
+    ? getAutoFillTargets(selectedWeekStart, schedules, employees).length
+    : 0;
+  // 조회에 실패한 상태에서는 근무가 없는 것으로 보이므로 자동 채우기를 막는다.
+  const loadFailed = !!error && schedules.length === 0;
   useEffect(() => {
     fetchEmployees();
   }, [fetchEmployees]);
@@ -139,9 +146,9 @@ export default function SchedulerPage() {
             <button
               id="autofill-schedule-btn"
               className="ui-button ui-button--primary ui-button--sm"
-              onClick={() => autoFillWeekSchedules(selectedWeekStart, employees)}
-              disabled={isLoading || employees.length === 0}
-              title="등록된 직원들의 근무 가능 요일과 기본 근무 타입으로 이번 주 스케줄을 자동 배치합니다"
+              onClick={() => setShowAutoFillConfirm(true)}
+              disabled={isLoading || loadFailed || employees.length === 0}
+              title="직원별 근무 가능 요일과 기본 근무로 이 주의 근무를 채웁니다"
             >
               자동 채우기
             </button>
@@ -151,18 +158,19 @@ export default function SchedulerPage() {
         {/* 에러 배너 */}
         {error && (
           <div
-            className="mx-4 sm:mx-0"
-            style={{
-              border: '1px solid var(--color-danger)',
-              background: 'var(--color-danger-surface)',
-              padding: '10px 16px',
-              borderRadius: 8,
-              fontSize: 13,
-              color: 'var(--color-danger)',
-              marginBottom: 16,
-            }}
+            role="alert"
+            className="ui-alert ui-alert--danger mx-4 sm:mx-0"
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}
           >
-            {error}
+            <span>{error}</span>
+            <button
+              type="button"
+              className="ui-button ui-button--secondary ui-button--sm"
+              style={{ flexShrink: 0 }}
+              onClick={() => fetchSchedules(selectedWeekStart)}
+            >
+              다시 불러오기
+            </button>
           </div>
         )}
 
@@ -175,7 +183,7 @@ export default function SchedulerPage() {
 
         {/* 주간 그리드 */}
         {isLoading && schedules.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 60, fontSize: 14, color: 'var(--color-text-muted)' }}>
+          <div style={{ textAlign: 'center', padding: 60, fontSize: 'var(--text-body-size)', color: 'var(--color-text-muted)' }}>
             불러오는 중...
           </div>
         ) : (
@@ -188,13 +196,13 @@ export default function SchedulerPage() {
             onPrevWeek={handlePrevWeek}
             onNextWeek={handleNextWeek}
             emptyState={
-              !isLoading && schedules.length === 0 ? (
+              !isLoading && !error && schedules.length === 0 ? (
                 <div
                   className="mx-4 sm:mx-0"
                   style={{
                     border: '1px solid var(--color-border)',
                     background: 'var(--color-surface)',
-                    borderRadius: 12,
+                    borderRadius: 'var(--radius-xl)',
                     padding: '28px 20px',
                     marginBottom: 16,
                     display: 'flex',
@@ -205,30 +213,21 @@ export default function SchedulerPage() {
                     gap: 8,
                   }}
                 >
-                  <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
-                    이번 주 등록된 스케줄이 없습니다
+                  <div style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
+                    이 주에 등록된 근무가 없습니다
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--color-text-subtle)', maxWidth: 480, lineHeight: 1.5 }}>
-                    등록된 직원 정보를 기반으로<br />이번 주 스케줄을 한 번에 채울 수 있습니다.
+                  <div style={{ fontSize: 'var(--text-label-size)', color: 'var(--color-text-subtle)', maxWidth: 480, lineHeight: 1.5 }}>
+                    직원별 근무 가능 요일과 기본 근무로<br />한 번에 채울 수 있습니다.
                   </div>
                   <button
                     id="empty-autofill-btn"
-                    onClick={() => autoFillWeekSchedules(selectedWeekStart, employees)}
+                    type="button"
+                    className="ui-button ui-button--primary"
+                    style={{ marginTop: 6 }}
+                    onClick={() => setShowAutoFillConfirm(true)}
                     disabled={isLoading || employees.length === 0}
-                    style={{
-                      marginTop: 6,
-                      padding: '10px 20px',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      border: 'none',
-                      borderRadius: 8,
-                      background: 'var(--color-primary)',
-                      color: 'var(--color-on-primary)',
-                      cursor: employees.length === 0 ? 'not-allowed' : 'pointer',
-                      opacity: employees.length === 0 ? 0.5 : 1,
-                    }}
                   >
-                    기본 근무표 한 번에 채우기
+                    자동 채우기
                   </button>
                 </div>
               ) : null
@@ -236,6 +235,22 @@ export default function SchedulerPage() {
           />
         )}
       </main>
+
+      <ConfirmDialog
+        open={showAutoFillConfirm}
+        title={autoFillCount > 0 ? `근무 ${autoFillCount}건을 추가하시겠습니까?` : '추가할 근무가 없습니다'}
+        description={
+          autoFillCount > 0
+            ? `${formatWeekRange(selectedWeekStart)}에 직원별 근무 가능 요일과 기본 근무 타입으로 채웁니다. 이미 등록된 근무는 바뀌지 않지만, 일부러 뺀 직원도 근무 가능 요일이면 다시 추가됩니다.`
+            : '근무 가능한 직원이 모두 배정되어 있습니다.'
+        }
+        confirmLabel={autoFillCount > 0 ? '추가' : '확인'}
+        onClose={() => setShowAutoFillConfirm(false)}
+        onConfirm={() => {
+          setShowAutoFillConfirm(false);
+          if (autoFillCount > 0) void autoFillWeekSchedules(selectedWeekStart, employees);
+        }}
+      />
 
       {/* 수동 휴게 수정 모달 */}
       {manualBreakTarget && (

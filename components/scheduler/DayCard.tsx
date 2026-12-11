@@ -2,10 +2,11 @@
 
 import { useState, useMemo } from 'react';
 import type { WorkSchedule, Employee, ShiftType } from '@/types';
-import { SHIFT_DEFAULTS, SHIFT_LABELS, ROLE_LABELS, SHIFT_TEXT_COLOR } from '@/lib/constants';
+import { SHIFT_DEFAULTS, SHIFT_LABELS, SHIFT_TEXT_COLOR } from '@/lib/constants';
 import { formatDayLabel } from '@/lib/weekUtils';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import EmployeeRow from './EmployeeRow';
+import EmployeeBadges from '@/components/ui/EmployeeBadges';
 import BottomSheet from '@/components/ui/BottomSheet';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Dialog from '@/components/ui/Dialog';
@@ -25,6 +26,9 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [selectedScheduleIds, setSelectedScheduleIds] = useState<string[]>([]);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [bulkDeleteError, setBulkDeleteError] = useState(false);
 
   // 스케줄 목록 정렬: 1. 근무시간 오름차순 (시작시간 -> 종료시간), 2. 이름 오름차순
   const sortedSchedules = useMemo(() => {
@@ -74,7 +78,8 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
     setIsAdding(true);
 
     try {
-      await Promise.all(
+      // 일부가 실패해도 나머지 저장이 끝난 뒤에 알린다.
+      const results = await Promise.allSettled(
         selectedEmployees.map((employee) => {
           const defaultShift: ShiftType =
             (employee.default_shift_types[0] as ShiftType | undefined) ?? 'open';
@@ -90,6 +95,9 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
           });
         })
       );
+      if (results.some((result) => result.status === 'rejected')) {
+        throw new Error('근무자 추가 실패');
+      }
     } finally {
       setIsAdding(false);
     }
@@ -97,8 +105,17 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
 
   const handleDeleteSelected = async () => {
     if (selectedScheduleIds.length === 0) return;
-    await deleteSchedules(selectedScheduleIds);
-    setSelectedScheduleIds([]);
+    setIsBulkDeleting(true);
+    setBulkDeleteError(false);
+    try {
+      await deleteSchedules(selectedScheduleIds);
+      setSelectedScheduleIds([]);
+      setShowBulkDeleteConfirm(false);
+    } catch {
+      setBulkDeleteError(true);
+    } finally {
+      setIsBulkDeleting(false);
+    }
   };
 
   const isSelectionMode = selectedScheduleIds.length > 0;
@@ -139,9 +156,9 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
           {/* 날짜 라벨 */}
           <span
             style={{
-              fontSize: 12,
+              fontSize: 'var(--text-caption-size)',
               fontWeight: 600,
-              color: isWeekend ? 'var(--color-danger)' : 'var(--color-neutral-dark)',
+              color: isWeekend ? 'var(--color-weekend)' : 'var(--color-neutral-dark)',
               letterSpacing: '-0.02em',
             }}
           >
@@ -155,12 +172,12 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                 background: 'none',
                 border: 'none',
                 padding: '2px 6px',
-                fontSize: 11,
+                fontSize: 'var(--text-data-micro-size)',
                 fontWeight: 600,
                 color: 'var(--color-primary)',
                 cursor: 'pointer',
                 letterSpacing: '-0.02em',
-                borderRadius: 4,
+                borderRadius: 'var(--radius-sm)',
               }}
               className="hover:bg-[var(--color-muted-bg)] transition-colors"
             >
@@ -169,7 +186,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
           )}
         </div>
 
-        {/* 우측 액션: 선택 모드 시 [취소] + [선택 삭제] / 평상시 [동기화] */}
+        {/* 우측 액션: 선택 모드 시 [취소] + [선택 삭제] / 평상시 [채우기] */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {isSelectionMode ? (
             <>
@@ -180,7 +197,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                   background: 'transparent',
                   border: 'none',
                   padding: '4px 2px',
-                  fontSize: 12,
+                  fontSize: 'var(--text-caption-size)',
                   fontWeight: 500,
                   color: 'var(--color-text-subtle)',
                   cursor: 'pointer',
@@ -192,13 +209,13 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
               </button>
               <button
                 type="button"
-                onClick={handleDeleteSelected}
+                onClick={() => setShowBulkDeleteConfirm(true)}
                 title="선택한 직원 삭제"
                 style={{
                   background: 'transparent',
                   border: 'none',
                   padding: '4px 2px',
-                  fontSize: 12,
+                  fontSize: 'var(--text-caption-size)',
                   fontWeight: 600,
                   color: 'var(--color-danger)',
                   cursor: 'pointer',
@@ -214,12 +231,12 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
               type="button"
               onClick={() => setShowSyncModal(true)}
               disabled={isSyncing}
-              title="직원 정보 동기화"
+              title="직원별 기본 근무로 이 날 채우기"
               style={{
                 background: 'transparent',
                 border: 'none',
                 padding: '4px 2px',
-                fontSize: 12,
+                fontSize: 'var(--text-caption-size)',
                 fontWeight: 500,
                 color: 'var(--color-primary)',
                 cursor: isSyncing ? 'not-allowed' : 'pointer',
@@ -228,7 +245,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
               }}
               className="hover:opacity-100 transition-opacity"
             >
-              동기화
+              채우기
             </button>
           )}
         </div>
@@ -241,8 +258,8 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
             style={{
               padding: '28px 16px',
               textAlign: 'center',
-              color: 'var(--color-disabled)',
-              fontSize: 13,
+              color: 'var(--color-text-muted)',
+              fontSize: 'var(--text-label-size)',
               margin: 0,
               letterSpacing: '-0.02em',
             }}
@@ -304,8 +321,8 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                   style={{
                     padding: '24px 0',
                     textAlign: 'center',
-                    color: 'var(--color-disabled)',
-                    fontSize: 12,
+                    color: 'var(--color-text-muted)',
+                    fontSize: 'var(--text-caption-size)',
                     borderBottom: 'none',
                   }}
                 >
@@ -365,7 +382,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
             background: availableEmployees.length === 0 ? 'var(--color-surface-subtle)' : 'var(--color-muted-bg)',
             color: availableEmployees.length === 0 ? 'var(--color-text-muted)' : 'var(--color-primary)',
             border: 'none',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-md)',
             cursor: availableEmployees.length === 0 ? 'not-allowed' : 'pointer',
             letterSpacing: '-0.02em',
           }}
@@ -377,7 +394,30 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
         </button>
       </div>
 
-      {/* ── 동기화 선택 바텀시트 ── */}
+      <ConfirmDialog
+        open={showBulkDeleteConfirm}
+        title={`근무 ${selectedScheduleIds.length}건을 삭제하시겠습니까?`}
+        description={
+          <>
+            {formatDayLabel(date)}의 선택한 근무가 삭제되며 되돌릴 수 없습니다.
+            {bulkDeleteError && (
+              <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
+                삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
+              </div>
+            )}
+          </>
+        }
+        confirmLabel="삭제"
+        danger
+        pending={isBulkDeleting}
+        onClose={() => {
+          setShowBulkDeleteConfirm(false);
+          setBulkDeleteError(false);
+        }}
+        onConfirm={handleDeleteSelected}
+      />
+
+      {/* ── 채우기 방식 선택 바텀시트 ── */}
       {showSyncModal && (
         <SyncBottomSheet
           date={date}
@@ -407,7 +447,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
   );
 }
 
-// ─── 동기화 바텀시트 ───────────────────────────────────────────────────────────
+// ─── 채우기 방식 바텀시트 ───────────────────────────────────────────────────────────
 interface SyncBottomSheetProps {
   date: string;
   onClose: () => void;
@@ -417,6 +457,24 @@ interface SyncBottomSheetProps {
 
 function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [syncError, setSyncError] = useState(false);
+
+  const runSync = async (mode: 'missing_only' | 'reset_all') => {
+    setSyncError(false);
+    try {
+      await onSync(mode);
+      setShowResetConfirm(false);
+      onClose();
+    } catch {
+      setSyncError(true);
+    }
+  };
+
+  const errorMessage = syncError && (
+    <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
+      근무를 채우지 못했습니다. 근무표를 확인한 뒤 다시 시도해 주세요.
+    </div>
+  );
 
   return (
     <>
@@ -426,8 +484,8 @@ function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetPr
       padding="10px 20px 32px"
     >
       <div style={{ marginBottom: 12, marginTop: 8 }}>
-        <h3 style={{ fontSize: 17, fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
-          동기화 방식을 선택하세요
+        <h3 style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
+          {formatDayLabel(date)} 근무 채우기
         </h3>
       </div>
 
@@ -435,10 +493,7 @@ function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetPr
         {/* 옵션 1: 누락된 직원만 추가 */}
         <button
           type="button"
-          onClick={async () => {
-            await onSync('missing_only');
-            onClose();
-          }}
+          onClick={() => runSync('missing_only')}
           disabled={isSyncing}
           style={{
             display: 'flex',
@@ -453,12 +508,12 @@ function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetPr
           }}
         >
           <div style={{ marginBottom: 4 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
-              누락된 직원만 추가
+            <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
+              빠진 직원만 추가
             </span>
           </div>
           <span className="ui-caption" style={{ color: 'var(--color-text-subtle)' }}>
-            해당 요일의 기존 스케줄은 유지하고,<br />아직 등록되지 않은 직원만 채웁니다.
+            등록된 근무는 그대로 두고,<br />이 요일에 근무할 수 있는데 빠진 직원을 추가합니다.
           </span>
         </button>
 
@@ -480,15 +535,17 @@ function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetPr
           }}
         >
           <div style={{ marginBottom: 4 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--color-danger)' }}>
-              전체 기본값으로 재설정
+            <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-danger)' }}>
+              모두 지우고 다시 채우기
             </span>
           </div>
           <span className="ui-caption" style={{ color: 'var(--color-text-subtle)' }}>
-            해당 요일의 스케줄을 모두 지우고 새로 배치합니다.
+            이 날 근무를 모두 삭제하고 직원별 기본 근무로 다시 만듭니다.
           </span>
         </button>
       </div>
+
+      {errorMessage}
 
       <button
         type="button"
@@ -497,12 +554,12 @@ function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetPr
           width: '100%',
           padding: '12px 0',
           marginTop: 14,
-          fontSize: 13,
+          fontSize: 'var(--text-label-size)',
           fontWeight: 600,
           color: 'var(--color-text-subtle)',
           border: 'none',
           background: 'var(--color-muted-bg)',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-lg)',
           cursor: 'pointer',
         }}
       >
@@ -511,18 +568,22 @@ function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetPr
       </BottomSheet>
       <ConfirmDialog
         open={showResetConfirm}
-        title="전체 기본값으로 재설정"
-        description={`${formatDayLabel(date)}의 기존 스케줄이 모두 삭제되고 기본값으로 다시 채워집니다.`}
-        confirmLabel="재설정"
+        title="모두 지우고 다시 채우시겠습니까?"
+        description={
+          <>
+            {formatDayLabel(date)}의 근무가 모두 삭제되고 직원별 기본 근무로 다시 채워집니다. 직접 고친 시간은 사라집니다.
+            {errorMessage}
+          </>
+        }
+        confirmLabel="다시 채우기"
         danger
         pending={isSyncing}
         zIndex={600}
-        onClose={() => setShowResetConfirm(false)}
-        onConfirm={async () => {
-          await onSync('reset_all');
+        onClose={() => {
           setShowResetConfirm(false);
-          onClose();
+          setSyncError(false);
         }}
+        onConfirm={() => runSync('reset_all')}
       />
     </>
   );
@@ -540,6 +601,10 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [addError, setAddError] = useState(false);
+  // 일부만 저장된 뒤에는 저장된 직원이 목록에서 빠지므로, 남아 있는 선택만 센다.
+  const selectedEmps = availableEmployees.filter((e) => selectedIds.includes(e.id));
+  const selectedCount = selectedEmps.length;
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
@@ -548,7 +613,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
   };
 
   const handleToggleSelectAll = () => {
-    if (selectedIds.length === availableEmployees.length) {
+    if (selectedCount === availableEmployees.length) {
       setSelectedIds([]);
     } else {
       setSelectedIds(availableEmployees.map((e) => e.id));
@@ -556,24 +621,32 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
   };
 
   const handleSubmit = async () => {
-    if (selectedIds.length === 0 || isSubmitting) return;
+    if (selectedCount === 0 || isSubmitting) return;
     setIsSubmitting(true);
+    setAddError(false);
     try {
-      const selectedEmps = availableEmployees.filter((e) => selectedIds.includes(e.id));
       await onAdd(selectedEmps);
       onClose();
+    } catch {
+      setAddError(true);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const isAllSelected =
-    availableEmployees.length > 0 && selectedIds.length === availableEmployees.length;
+    availableEmployees.length > 0 && selectedCount === availableEmployees.length;
+
+  const errorMessage = addError && (
+    <div role="alert" className="ui-alert ui-alert--danger" style={{ margin: '12px 16px 0' }}>
+      일부 직원을 추가하지 못했습니다. 목록에 남은 직원을 다시 추가해 주세요.
+    </div>
+  );
 
   const employeeList = (
     <>
       {availableEmployees.length === 0 ? (
-        <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
+        <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 'var(--text-label-size)' }}>
           배정 가능한 직원이 없습니다.
         </div>
       ) : (
@@ -617,7 +690,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 11,
+                    fontSize: 'var(--text-data-micro-size)',
                     fontWeight: 700,
                     flexShrink: 0,
                   }}
@@ -630,7 +703,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden' }}>
                     <span
                       style={{
-                        fontSize: 13.5,
+                        fontSize: 'var(--text-label-size)',
                         fontWeight: 700,
                         color: 'var(--color-neutral-dark)',
                         letterSpacing: '-0.02em',
@@ -640,45 +713,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                       {emp.name}
                     </span>
 
-                    {/* 직무 뱃지 */}
-                    {sortedRoles.length > 0 && (
-                      <span
-                        style={{
-                          padding: '0 5px',
-                          fontSize: 10.5,
-                          fontWeight: 600,
-                          borderRadius: 3,
-                          background: 'var(--color-muted-bg)',
-                          color: 'var(--color-text-subtle)',
-                          lineHeight: 1.4,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {sortedRoles.map((r) => ROLE_LABELS[r] ?? r).join(' · ')}
-                      </span>
-                    )}
-
-                    {/* 미성년자 뱃지 */}
-                    {emp.is_minor && (
-                      <span
-                        style={{
-                          padding: '0 4px',
-                          fontSize: 9.5,
-                          fontWeight: 700,
-                          borderRadius: 3,
-                          background: 'var(--color-warning-surface)',
-                          color: 'var(--color-warning)',
-                          lineHeight: 1.3,
-                          whiteSpace: 'nowrap',
-                          flexShrink: 0,
-                        }}
-                      >
-                        미성년자
-                      </span>
-                    )}
+                    <EmployeeBadges roles={sortedRoles} isMinor={emp.is_minor} />
                   </div>
 
                   {/* 2행: 기본 근무타입(컬러 텍스트) + 시간 */}
@@ -687,7 +722,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                       <>
                         <span
                           style={{
-                            fontSize: 11,
+                            fontSize: 'var(--text-data-micro-size)',
                             fontWeight: 700,
                             color: SHIFT_TEXT_COLOR[shiftType] ?? 'var(--color-text-subtle)',
                             letterSpacing: '-0.02em',
@@ -696,13 +731,13 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                           {SHIFT_LABELS[shiftType] ?? shiftType}
                         </span>
                         {shiftDefaults && (
-                          <span className="ui-caption" style={{ color: 'var(--color-text-muted)', fontSize: 11 }}>
+                          <span className="ui-caption" style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-data-micro-size)' }}>
                             {shiftDefaults.start}~{shiftDefaults.end}
                           </span>
                         )}
                       </>
                     ) : (
-                      <span className="ui-caption" style={{ color: 'var(--color-text-muted)', fontSize: 11 }}>기본 근무 미설정</span>
+                      <span className="ui-caption" style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-data-micro-size)' }}>기본 근무 미설정</span>
                     )}
                   </div>
                 </div>
@@ -713,7 +748,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                 style={{
                   width: 18,
                   height: 18,
-                  borderRadius: 4,
+                  borderRadius: 'var(--radius-sm)',
                   border: isSelected ? 'none' : '1.5px solid var(--color-border-strong)',
                   background: isSelected ? 'var(--color-primary)' : 'transparent',
                   display: 'flex',
@@ -747,7 +782,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
               <h3 className="ui-overlay-title" style={{ margin: 0 }}>
                 근무자 추가
               </h3>
-              <span style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2, display: 'block' }}>
+              <span style={{ fontSize: 'var(--text-caption-size)', color: 'var(--color-text-muted)', marginTop: 2, display: 'block' }}>
                 {formatDayLabel(date)} · 배정 가능 {availableEmployees.length}명
               </span>
             </div>
@@ -759,7 +794,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    fontSize: 13,
+                    fontSize: 'var(--text-label-size)',
                     fontWeight: 600,
                     color: 'var(--color-primary)',
                     cursor: 'pointer',
@@ -783,19 +818,21 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
             {employeeList}
           </div>
 
+          {errorMessage}
+
           {/* 푸터: 액션 버튼 */}
           <div className="emp-modal__footer" style={{ justifyContent: 'stretch' }}>
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={selectedIds.length === 0 || isSubmitting}
+              disabled={selectedCount === 0 || isSubmitting}
               className="ui-button ui-button--primary"
               style={{ width: '100%', minHeight: 42 }}
             >
               {isSubmitting
                 ? '추가하는 중...'
-                : selectedIds.length > 0
-                ? `${selectedIds.length}명 근무표에 추가`
+                : selectedCount > 0
+                ? `${selectedCount}명 근무표에 추가`
                 : '추가할 직원을 선택해주세요'}
             </button>
           </div>
@@ -826,10 +863,10 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
         }}
       >
         <div>
-          <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
+          <h3 style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
             근무자 추가
           </h3>
-          <span style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2, display: 'block' }}>
+          <span style={{ fontSize: 'var(--text-caption-size)', color: 'var(--color-text-muted)', marginTop: 2, display: 'block' }}>
             {formatDayLabel(date)} · 배정 가능 {availableEmployees.length}명
           </span>
         </div>
@@ -841,7 +878,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
             style={{
               border: 'none',
               background: 'transparent',
-              fontSize: 13,
+              fontSize: 'var(--text-label-size)',
               fontWeight: 600,
               color: 'var(--color-primary)',
               cursor: 'pointer',
@@ -866,30 +903,32 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
         {employeeList}
       </div>
 
+      {errorMessage}
+
       {/* 하단 일괄 추가 액션 버튼 */}
       <div style={{ marginTop: 14, paddingInline: 20, flexShrink: 0 }}>
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={selectedIds.length === 0 || isSubmitting}
+          disabled={selectedCount === 0 || isSubmitting}
           style={{
             width: '100%',
             padding: '14px 0',
-            fontSize: 14,
+            fontSize: 'var(--text-body-size)',
             fontWeight: 700,
             border: 'none',
-            borderRadius: 8,
-            background: selectedIds.length > 0 ? 'var(--color-primary)' : 'var(--color-muted-bg)',
-            color: selectedIds.length > 0 ? 'var(--color-on-primary)' : 'var(--color-text-muted)',
-            cursor: selectedIds.length > 0 ? 'pointer' : 'not-allowed',
+            borderRadius: 'var(--radius-lg)',
+            background: selectedCount > 0 ? 'var(--color-primary)' : 'var(--color-muted-bg)',
+            color: selectedCount > 0 ? 'var(--color-on-primary)' : 'var(--color-text-muted)',
+            cursor: selectedCount > 0 ? 'pointer' : 'not-allowed',
             transition: 'all 0.15s ease',
             letterSpacing: '-0.02em',
           }}
         >
           {isSubmitting
             ? '추가하는 중...'
-            : selectedIds.length > 0
-            ? `${selectedIds.length}명 근무표에 추가`
+            : selectedCount > 0
+            ? `${selectedCount}명 근무표에 추가`
             : '추가할 직원을 선택해주세요'}
         </button>
       </div>
@@ -899,7 +938,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
 
 const thStyle: React.CSSProperties = {
   padding: '6px 4px',
-  fontSize: 11,
+  fontSize: 'var(--text-caption-size)',
   fontWeight: 600,
   lineHeight: 1.35,
   textAlign: 'center',

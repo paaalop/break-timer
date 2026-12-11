@@ -21,7 +21,7 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
     return (
     <div role="group" aria-label={secondary ? '파트 유형' : '근무 타입'} style={{
       display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-      width: '100%', padding: 3, borderRadius: 8, gap: 3, boxSizing: 'border-box',
+      width: '100%', padding: 3, borderRadius: 'var(--radius-lg)', gap: 3, boxSizing: 'border-box',
       background: secondary ? 'var(--color-surface-subtle)' : 'var(--color-muted-bg)',
     }}>
       {options.map((option) => {
@@ -29,8 +29,8 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
         return <button key={option.value} type="button" aria-pressed={active} disabled={disabled}
           onClick={() => onChange(!secondary && option.value === 'part' && isPart ? value : option.value)}
           style={{
-            minWidth: 0, borderRadius: 6, padding: compact ? '6px 0' : secondary ? '8px 0' : '10px 0',
-            fontSize: compact ? 11 : secondary ? 12 : 13, fontWeight: active ? 700 : 500,
+            minWidth: 0, borderRadius: 'var(--radius-md)', padding: compact ? '6px 0' : secondary ? '8px 0' : '10px 0',
+            fontSize: compact ? 'var(--text-data-micro-size)' : secondary ? 'var(--text-caption-size)' : 'var(--text-label-size)', fontWeight: active ? 700 : 500,
             background: active ? 'var(--color-surface)' : 'transparent',
             color: active ? 'var(--color-primary)' : 'var(--color-text-muted)',
             cursor: disabled ? 'default' : 'pointer', textAlign: 'center', whiteSpace: compact ? 'normal' : 'nowrap',
@@ -40,8 +40,8 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
       })}
       {withCustom && <button type="button" aria-pressed={customActive} disabled={disabled} onClick={onSelectCustom}
         style={{
-          minWidth: 0, borderRadius: 6, padding: compact ? '6px 0' : '10px 0',
-          fontSize: compact ? 11 : 13, fontWeight: customActive ? 700 : 500,
+          minWidth: 0, borderRadius: 'var(--radius-md)', padding: compact ? '6px 0' : '10px 0',
+          fontSize: compact ? 'var(--text-data-micro-size)' : 'var(--text-label-size)', fontWeight: customActive ? 700 : 500,
           background: customActive ? 'var(--color-surface)' : 'transparent',
           color: customActive ? 'var(--color-primary)' : 'var(--color-text-muted)',
           cursor: disabled ? 'default' : 'pointer', textAlign: 'center', whiteSpace: 'nowrap',
@@ -55,10 +55,10 @@ export default function ShiftTypePicker({ value, onChange, compact = false, disa
   return <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? 6 : 12 }}>
     {renderOptions(SHIFT_OPTIONS)}
     {isPart && <div>
-      <div style={{ fontSize: compact ? 10 : 12, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>파트 유형</div>
+      <div style={{ fontSize: compact ? 'var(--text-data-micro-size)' : 'var(--text-caption-size)', fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>파트 유형</div>
       {renderOptions(PART_SHIFT_OPTIONS, true)}
     </div>}
-    {showFixedTime && isFixedPartShift(value) && <div style={{ fontSize: compact ? 11 : 13, color: 'var(--color-text-subtle)', fontVariantNumeric: 'tabular-nums' }}>
+    {showFixedTime && isFixedPartShift(value) && <div style={{ fontSize: compact ? 'var(--text-data-micro-size)' : 'var(--text-label-size)', color: 'var(--color-text-subtle)', fontVariantNumeric: 'tabular-nums' }}>
       근무 시간 {SHIFT_DEFAULTS[value].start} ~ {SHIFT_DEFAULTS[value].end}
     </div>}
   </div>;

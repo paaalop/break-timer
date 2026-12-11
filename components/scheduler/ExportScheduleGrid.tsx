@@ -140,7 +140,7 @@ const ExportScheduleGrid = forwardRef<HTMLDivElement, ExportScheduleGridProps>(
                     style={{
                       fontSize: 11,
                       fontWeight: 700,
-                      color: isWeekend ? 'var(--color-danger)' : 'var(--color-neutral-dark)',
+                      color: isWeekend ? 'var(--color-weekend)' : 'var(--color-neutral-dark)',
                       letterSpacing: '-0.02em',
                       lineHeight: 1.2,
                       whiteSpace: 'nowrap',

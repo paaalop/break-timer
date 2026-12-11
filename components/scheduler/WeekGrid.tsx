@@ -58,7 +58,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
                 border: 'none',
                 background: 'transparent',
             color: 'var(--color-text-muted)',
-                fontSize: 18,
+                fontSize: 'var(--text-overlay-title-size)',
                 cursor: 'pointer',
                 padding: '2px 4px',
                 lineHeight: 1,
@@ -69,7 +69,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
             </button>
             <span
               style={{
-                fontSize: 14,
+                fontSize: 'var(--text-body-size)',
                 fontWeight: 600,
                 color: 'var(--color-neutral-dark)',
                 letterSpacing: '-0.02em',
@@ -84,7 +84,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
                 border: 'none',
                 background: 'transparent',
             color: 'var(--color-text-muted)',
-                fontSize: 20,
+                fontSize: 'var(--text-page-title-size)',
                 cursor: 'pointer',
                 padding: '2px 4px',
                 lineHeight: 1,
@@ -130,7 +130,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
                     color: isActive
                       ? 'var(--color-neutral-dark)'
                       : isWeekend
-                    ? 'var(--color-danger)'
+                    ? 'var(--color-weekend)'
                     : 'var(--color-text-muted)',
                     transition: 'color 0.12s ease, border-color 0.12s ease',
                   }}
@@ -138,7 +138,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
                   {/* 요일 */}
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 'var(--text-data-micro-size)',
                       fontWeight: isActive ? 700 : 500,
                       lineHeight: 1.2,
                       marginBottom: 3,
@@ -149,7 +149,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
                   {/* 날짜 — 선택 시 볼드 */}
                   <span
                     style={{
-                      fontSize: 16,
+                      fontSize: 'var(--text-section-title-size)',
                       fontWeight: isActive ? 800 : 500,
                       lineHeight: 1.2,
                       letterSpacing: '-0.02em',
@@ -160,10 +160,10 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
                   {/* 인원수 */}
                   <span
                     style={{
-                      fontSize: 11,
+                      fontSize: 'var(--text-data-micro-size)',
                       fontWeight: isActive ? 600 : 400,
                       marginTop: 3,
-                      opacity: dayScheduleCount > 0 ? (isActive ? 1 : 0.45) : 0,
+                      opacity: dayScheduleCount > 0 ? 1 : 0,
                       lineHeight: 1.2,
                       minHeight: 13,
                       display: 'block',

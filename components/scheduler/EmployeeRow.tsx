@@ -1,16 +1,18 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useId } from 'react';
 import type { WorkSchedule, ShiftType } from '@/types';
-import { ROLE_LABELS, SHIFT_LABELS, SHIFT_DEFAULTS, CUSTOM_LABEL_MAX_LENGTH, getShiftTimes, isFixedPartShift, getShiftDisplay, normalizeCustomLabel } from '@/lib/constants';
+import { SHIFT_LABELS, SHIFT_DEFAULTS, CUSTOM_LABEL_MAX_LENGTH, getShiftTimes, isFixedPartShift, isPartShift, getShiftDisplay, normalizeCustomLabel } from '@/lib/constants';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import BottomSheet from '@/components/ui/BottomSheet';
 import Dialog from '@/components/ui/Dialog';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import ShiftTypePicker from '@/components/ui/ShiftTypePicker';
+import EmployeeBadges from '@/components/ui/EmployeeBadges';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import TimeWheelPickerModal from '@/components/ui/TimeWheelPickerModal';
 import { formatTimeHHMM } from '@/lib/timeUtils';
+import { formatDayLabel } from '@/lib/weekUtils';
 import { isBreakOutsideWorkHours } from '@/lib/scheduleValidation';
 import BreakWarningBanner from './BreakWarningBanner';
 
@@ -65,7 +67,7 @@ function FlipAvatarCheckbox({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 11,
+            fontSize: 'var(--text-data-micro-size)',
             fontWeight: 700,
             letterSpacing: '-0.02em',
             userSelect: 'none',
@@ -120,21 +122,47 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
   const [shiftType, setShiftType] = useState<ShiftType>(schedule.shift_type);
   const [isCustom, setIsCustom] = useState(!!schedule.custom_label?.trim());
   const [customLabel, setCustomLabel] = useState(schedule.custom_label?.trim() ?? '');
-  const [startTime, setStartTime] = useState(formatTimeHHMM(schedule.start_time) || '10:30');
-  const [endTime, setEndTime] = useState(formatTimeHHMM(schedule.end_time) || '10:30');
+  const [startTime, setStartTime] = useState(formatTimeHHMM(schedule.start_time) || SHIFT_DEFAULTS[schedule.shift_type].start);
+  const [endTime, setEndTime] = useState(formatTimeHHMM(schedule.end_time) || SHIFT_DEFAULTS[schedule.shift_type].end);
   const [isSaving, setIsSaving] = useState(false);
   const [pickerTarget, setPickerTarget] = useState<'start' | 'end' | null>(null);
   const [showDeleteConfirmDialog, setShowDeleteConfirmDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const titleId = useId();
+  const employeeName = schedule.employee?.name ?? '';
+  const dayLabel = formatDayLabel(schedule.work_date);
+  const editorTitle = (
+    <>
+      근무 수정
+      <span style={{ marginLeft: 8, fontSize: 'var(--text-label-size)', fontWeight: 500, color: 'var(--color-text-subtle)' }}>{dayLabel}</span>
+    </>
+  );
+
+  // 오파·마파는 저장 시 시간이 고정값으로 덮어써지므로 수정할 수 없다.
+  const isFixedTime = !isCustom && isFixedPartShift(shiftType);
+  // 오픈·마감·오마의 기본 시간. 시간을 고쳐도 타입은 유지한다.
+  const defaultTimes = !isCustom && !isPartShift(shiftType) ? SHIFT_DEFAULTS[shiftType] : null;
+  const isTimeChanged = !!defaultTimes && (startTime !== defaultTimes.start || endTime !== defaultTimes.end);
+  const isTimeInvalid = !isFixedTime && startTime >= endTime;
+  const canSave = !isSaving && !isDeleting && !(isCustom && !customLabel.trim()) && !isTimeInvalid;
+
+  const closeDeleteConfirm = () => {
+    setShowDeleteConfirmDialog(false);
+    setDeleteError(false);
+  };
 
   const handleConfirmDelete = async () => {
     setIsDeleting(true);
+    setDeleteError(false);
     try {
       await deleteSchedule(schedule.id);
       onClose();
+    } catch {
+      setDeleteError(true);
     } finally {
       setIsDeleting(false);
-      setShowDeleteConfirmDialog(false);
     }
   };
 
@@ -147,21 +175,18 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
     setEndTime(defaults.end);
   };
 
-  // 직접입력 선택: 기본 텍스트는 직전 근무 타입의 라벨, 시간은 직전 타입 기본 시간(파트는 입력 중인 시간 유지)
+  // 직접입력 선택: 기본 텍스트는 직전 근무 타입의 라벨, 시간은 그대로 유지
   const handleSelectCustom = () => {
     if (isCustom) return;
     setIsCustom(true);
     setCustomLabel(SHIFT_LABELS[shiftType]);
-    if (!isFixedPartShift(shiftType) && shiftType !== 'part') {
-      setStartTime(SHIFT_DEFAULTS[shiftType].start);
-      setEndTime(SHIFT_DEFAULTS[shiftType].end);
-    }
   };
 
   // ── 저장 ──────────────────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (isCustom && !customLabel.trim()) return;
+    if (!canSave) return;
     setIsSaving(true);
+    setSaveError(false);
     try {
       const labeled = isCustom
         ? normalizeCustomLabel(customLabel, shiftType)
@@ -178,13 +203,14 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
         break_end_time: schedule.break_end_time,
       });
       onClose();
+    } catch {
+      setSaveError(true);
     } finally {
       setIsSaving(false);
     }
   };
 
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const isPartTime = shiftType === 'part' || isCustom;
 
   const fields = (
     <>
@@ -196,7 +222,7 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
         <div
           style={{
             padding: '8px 0',
-            fontSize: 20,
+            fontSize: 'var(--text-page-title-size)',
             fontWeight: 700,
             color: 'var(--color-neutral-dark)',
             borderBottom: '1.5px solid var(--color-border)',
@@ -204,7 +230,7 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
             lineHeight: 1.2,
           }}
         >
-          {schedule.employee?.name ?? ''}
+          {employeeName}
         </div>
       </div>
 
@@ -223,21 +249,21 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
             placeholder="근무 타입 입력 (예: 월차)"
             aria-label="근무 타입 직접입력"
             disabled={isSaving}
-            style={{ ...sheetUnderlineButtonStyle, marginTop: 12, fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-dark)', width: '100%', boxSizing: 'border-box', outline: 'none' }}
+            style={{ ...sheetUnderlineButtonStyle, marginTop: 12, fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', width: '100%', boxSizing: 'border-box', outline: 'none' }}
           />
         )}
       </div>
 
-      {/* 파트타임 시간 선택 */}
-      {!isCustom && isFixedPartShift(shiftType) && (
+      {/* 근무 시간: 오파·마파는 고정, 그 외에는 수정 가능 */}
+      {isFixedTime && (
         <div>
           <label style={labelStyle}>근무 시간</label>
-          <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-dark)', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', fontVariantNumeric: 'tabular-nums' }}>
             {startTime} ~ {endTime}
           </div>
         </div>
       )}
-      {isPartTime && (
+      {!isFixedTime && (
         <div>
           <label style={labelStyle}>근무 시간</label>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
@@ -248,7 +274,7 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
                 onClick={() => setPickerTarget('start')}
                 style={sheetUnderlineButtonStyle}
               >
-                <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
+                <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
                   {startTime}
                 </span>
                 <div
@@ -265,7 +291,7 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
               </button>
             </div>
 
-            <span style={{ color: 'var(--color-text-muted)', fontSize: 14, flexShrink: 0 }}>~</span>
+            <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-size)', flexShrink: 0 }}>~</span>
 
             {/* 종료 시간 버튼 */}
             <div style={{ position: 'relative', flex: 1 }}>
@@ -274,7 +300,7 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
                 onClick={() => setPickerTarget('end')}
                 style={sheetUnderlineButtonStyle}
               >
-                <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
+                <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
                   {endTime}
                 </span>
                 <div
@@ -291,6 +317,31 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
               </button>
             </div>
           </div>
+          {isTimeInvalid && (
+            <p role="alert" className="ui-caption" style={{ color: 'var(--color-danger)', margin: '8px 0 0' }}>
+              종료 시간을 시작 시간보다 늦게 설정해 주세요.
+            </p>
+          )}
+          {isTimeChanged && defaultTimes && (
+            <button
+              type="button"
+              className="ui-button ui-button--quiet ui-button--sm"
+              style={{ marginTop: 8 }}
+              disabled={isSaving}
+              onClick={() => {
+                setStartTime(defaultTimes.start);
+                setEndTime(defaultTimes.end);
+              }}
+            >
+              기본 시간으로 되돌리기 ({defaultTimes.start}~{defaultTimes.end})
+            </button>
+          )}
+        </div>
+      )}
+
+      {saveError && (
+        <div role="alert" className="ui-alert ui-alert--danger">
+          저장하지 못했습니다. 인터넷 연결을 확인하고 다시 저장해 주세요.
         </div>
       )}
     </>
@@ -299,10 +350,10 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
   return (
     <>
       {isDesktop ? (
-        <Dialog onClose={onClose} maxWidth={480}>
+        <Dialog onClose={onClose} titleId={titleId} maxWidth={480}>
           <div className="emp-modal">
             <div className="emp-modal__header">
-              <h2 className="ui-overlay-title">근무 수정</h2>
+              <h2 id={titleId} className="ui-overlay-title">{editorTitle}</h2>
               <button type="button" className="emp-modal__close" onClick={onClose} aria-label="닫기">✕</button>
             </div>
             <div className="emp-modal__body">{fields}</div>
@@ -313,14 +364,14 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
                 onClick={() => setShowDeleteConfirmDialog(true)}
                 disabled={isSaving || isDeleting}
               >
-                근무자 삭제
+                근무 삭제
               </button>
               <div className="emp-modal__footer-actions">
                 <button
                   type="button"
                   className="ui-button ui-button--primary"
                   onClick={handleSave}
-                  disabled={isSaving || (isCustom && !customLabel.trim())}
+                  disabled={!canSave}
                 >
                   {isSaving ? '저장 중...' : '저장'}
                 </button>
@@ -331,12 +382,13 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
       ) : (
         <BottomSheet
           onClose={onClose}
+          titleId={titleId}
           maxWidth={480}
           maxHeight="92vh"
           padding="10px 20px 36px"
           gap={20}
         >
-          {/* 헤더: 제목 + (우상단 근무자 삭제) */}
+          {/* 헤더: 제목 + (우상단 근무 삭제) */}
           <div
             style={{
               display: 'flex',
@@ -346,8 +398,8 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
               minHeight: 28,
             }}
           >
-            <h2 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0, lineHeight: 1 }}>
-              근무 수정
+            <h2 id={titleId} style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0, lineHeight: 1.3 }}>
+              {editorTitle}
             </h2>
             <button
               type="button"
@@ -359,13 +411,13 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
                 cursor: 'pointer',
                 padding: '4px 0',
                 color: 'var(--color-danger)',
-                fontSize: 13,
+                fontSize: 'var(--text-label-size)',
                 fontWeight: 600,
                 opacity: isSaving || isDeleting ? 0.4 : 1,
                 letterSpacing: '-0.02em',
               }}
             >
-              근무자 삭제
+              근무 삭제
             </button>
           </div>
 
@@ -375,18 +427,18 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
           <button
             type="button"
             onClick={handleSave}
-            disabled={isSaving || (isCustom && !customLabel.trim())}
+            disabled={!canSave}
             style={{
               width: '100%',
               padding: '14px 0',
-              fontSize: 14,
+              fontSize: 'var(--text-body-size)',
               fontWeight: 700,
               border: 'none',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-lg)',
               background: 'var(--color-primary)',
               color: 'var(--color-on-primary)',
-              cursor: isSaving || (isCustom && !customLabel.trim()) ? 'not-allowed' : 'pointer',
-              opacity: isSaving || (isCustom && !customLabel.trim()) ? 0.6 : 1,
+              cursor: canSave ? 'pointer' : 'not-allowed',
+              opacity: canSave ? 1 : 0.6,
               marginTop: 6,
               transition: 'opacity 0.15s',
               letterSpacing: '-0.02em',
@@ -418,13 +470,22 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
 
       <ConfirmDialog
         open={showDeleteConfirmDialog}
-        title="근무자를 삭제하시겠습니까?"
-        description="해당 날짜의 근무 일정이 삭제됩니다."
+        title="이 근무를 삭제하시겠습니까?"
+        description={
+          <>
+            {employeeName}님의 {dayLabel} 근무가 삭제됩니다.
+            {deleteError && (
+              <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
+                삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
+              </div>
+            )}
+          </>
+        }
         confirmLabel="삭제"
         danger
         pending={isDeleting}
         zIndex={600}
-        onClose={() => setShowDeleteConfirmDialog(false)}
+        onClose={closeDeleteConfirm}
         onConfirm={handleConfirmDelete}
       />
     </>
@@ -588,7 +649,7 @@ function EmployeeRowContent({
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden' }}>
               <span
                 style={{
-                  fontSize: 15,
+                  fontSize: 'var(--text-section-title-size)',
                   fontWeight: 700,
                   color: 'var(--color-neutral-dark)',
                   letterSpacing: '-0.02em',
@@ -598,46 +659,7 @@ function EmployeeRowContent({
                 {schedule.employee?.name ?? '알 수 없음'}
               </span>
 
-              {/* 직무 뱃지 */}
-              {sortedRoles.length > 0 && (
-                <span
-                  style={{
-                    padding: '1px 6px',
-                    fontSize: 11,
-                    fontWeight: 600,
-                    borderRadius: 4,
-                    background: 'var(--color-muted-bg)',
-                    color: 'var(--color-text-subtle)',
-                    letterSpacing: '-0.02em',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    lineHeight: 1.4,
-                    flexShrink: 0,
-                  }}
-                >
-                  {sortedRoles.map((role) => ROLE_LABELS[role] ?? role).join(' · ')}
-                </span>
-              )}
-
-              {/* 미성년자 뱃지 */}
-              {schedule.employee?.is_minor && (
-                <span
-                  style={{
-                    padding: '1px 5px',
-                    fontSize: 10,
-                    fontWeight: 700,
-                    borderRadius: 4,
-                    background: 'var(--color-warning-surface)',
-                    color: 'var(--color-warning)',
-                    whiteSpace: 'nowrap',
-                    lineHeight: 1.3,
-                    flexShrink: 0,
-                  }}
-                >
-                  미성년자
-                </span>
-              )}
+              <EmployeeBadges roles={sortedRoles} isMinor={schedule.employee?.is_minor} />
             </div>
             {hasBreakWarning && (
               <div style={{ marginTop: 4 }}>
@@ -655,7 +677,7 @@ function EmployeeRowContent({
             {/* 근무타입 (뱃지 없이 글자 색상으로만 구분) */}
             <span
               style={{
-                fontSize: 12,
+                fontSize: 'var(--text-caption-size)',
                 fontWeight: 700,
                 color: shiftDisplay.color,
                 letterSpacing: '-0.02em',
@@ -668,7 +690,7 @@ function EmployeeRowContent({
             {/* 근무 시간 (정갈한 tabular-nums 정렬) */}
             <span
               style={{
-                fontSize: 12.5,
+                fontSize: 'var(--text-caption-size)',
                 fontWeight: 500,
                 color: 'var(--color-text-subtle)',
                 whiteSpace: 'nowrap',
@@ -684,7 +706,7 @@ function EmployeeRowContent({
           <span
             style={{
               color: 'var(--color-border-strong)',
-              fontSize: 16,
+              fontSize: 'var(--text-section-title-size)',
               flexShrink: 0,
               width: isSelectionMode ? 0 : 10,
               opacity: isSelectionMode ? 0 : 1,
@@ -755,7 +777,7 @@ function EmployeeRowContent({
             {/* 근무 타입 */}
             <td style={{ ...tdStyle, width: '24%' }}>
               <span
-                style={{ display: 'inline-block', fontSize: 12, fontWeight: 600, color: shiftDisplay.color }}
+                style={{ display: 'inline-block', fontSize: 'var(--text-label-size)', fontWeight: 600, color: shiftDisplay.color }}
               >
                 {shiftDisplay.label}
               </span>
@@ -763,7 +785,7 @@ function EmployeeRowContent({
 
             {/* 근무 시간 */}
             <td style={{ ...tdStyle, width: '54%', borderRight: 'none' }}>
-              <span style={{ fontSize: 11, color: 'var(--color-text-subtle)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ fontSize: 'var(--text-label-size)', color: 'var(--color-text-subtle)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                 {formatTimeHHMM(startTime)}~{formatTimeHHMM(endTime)}
               </span>
             </td>
@@ -795,7 +817,7 @@ function EmployeeRowContent({
 
 const tdStyle: React.CSSProperties = {
   padding: '6px 4px',
-  fontSize: 12,
+  fontSize: 'var(--text-label-size)',
   lineHeight: 1.35,
   textAlign: 'center',
   borderBottom: '1px solid var(--color-border)',
@@ -807,7 +829,7 @@ const labelStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'baseline',
   gap: 6,
-  fontSize: 12,
+  fontSize: 'var(--text-caption-size)',
   fontWeight: 600,
   color: 'var(--color-text-muted)',
   marginBottom: 8,
@@ -817,7 +839,7 @@ const labelStyle: React.CSSProperties = {
 const sheetUnderlineButtonStyle: React.CSSProperties = {
   width: '100%',
   padding: '8px 8px 8px 0',
-  fontSize: 16,
+  fontSize: 'var(--text-section-title-size)',
   fontWeight: 600,
   border: 'none',
   borderBottom: '1.5px solid var(--color-border)',
