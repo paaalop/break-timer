@@ -213,22 +213,20 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row">타입별 인원</th>
-              {dates.map((date) => (
-                <td key={date}>
-                  {SHIFT_ORDER.map((type) => {
-                    const count = schedules.filter((s) => s.work_date === date && s.shift_type === type).length;
-                    return count > 0 ? <div key={type}>{SHIFT_LABELS[type]} {count}</div> : null;
-                  })}
-                </td>
-              ))}
-              <td className="week-table__total" />
-            </tr>
-            <tr className="week-table__headcount">
-              <th scope="row">총원</th>
-              {dates.map((date) => (
-                <td key={date}>{schedules.filter((s) => s.work_date === date).length}명</td>
-              ))}
+              <th scope="row">인원</th>
+              {dates.map((date) => {
+                const daySchedules = schedules.filter((s) => s.work_date === date);
+                return (
+                  <td key={date}>
+                    {/* 총원을 위에 두어야 타입 수가 달라도 요일끼리 같은 높이에 온다. */}
+                    <div className="week-table__headcount">{daySchedules.length}명</div>
+                    {SHIFT_ORDER.map((type) => {
+                      const count = daySchedules.filter((s) => s.shift_type === type).length;
+                      return count > 0 ? <div key={type}>{SHIFT_LABELS[type]} {count}</div> : null;
+                    })}
+                  </td>
+                );
+              })}
               <td className="week-table__total" />
             </tr>
           </tfoot>

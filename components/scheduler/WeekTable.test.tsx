@@ -28,11 +28,12 @@ describe('WeekTable', () => {
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: '근무 삭제' })).toBeInTheDocument();
   });
 
-  it('shows the daily headcount in the last row', () => {
+  it('shows the daily headcount with the type breakdown in the last row', () => {
     render(<WeekTable weekStart="2026-12-07" schedules={[schedule]} employees={[employee]} />);
-    const row = screen.getByRole('row', { name: /^총원/ });
+    const row = screen.getByRole('row', { name: /^인원/ });
     expect(within(row).getByText('1명')).toBeInTheDocument();
     expect(within(row).getAllByText('0명')).toHaveLength(6);
+    expect(row).toHaveTextContent('오픈 1');
   });
 
   it('emphasizes only times that differ from the shift default', () => {
