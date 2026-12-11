@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { WorkSchedule, Employee, ShiftType, UpsertScheduleInput } from '@/types';
 import { getShiftDisplay, SHIFT_DEFAULTS, SHIFT_LABELS } from '@/lib/constants';
 import { formatDateToYYYYMMDD, formatDayLabel, getWeekDates, parseDate } from '@/lib/weekUtils';
 import { formatTimeHHMM } from '@/lib/timeUtils';
 import { formatHours, getPaidMinutes } from '@/lib/workHours';
 import { copyShifts, planPaste, type CopiedShift } from '@/lib/scheduleClipboard';
-import { recordSnapshot, restoreSnapshot, takeUndo, type CellRef } from '@/lib/scheduleHistory';
+import { recordSnapshot, type CellRef } from '@/lib/scheduleHistory';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import { cellKey, useCellSelection, type Cell } from '@/hooks/useCellSelection';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
@@ -83,7 +83,6 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   const [isPasting, setIsPasting] = useState(false);
   const [pasteError, setPasteError] = useState(false);
   const [notice, setNotice] = useState('');
-  const isUndoing = useRef(false);
   const dates = useMemo(() => getWeekDates(weekStart), [weekStart]);
   const today = formatDateToYYYYMMDD(new Date());
 
@@ -97,49 +96,6 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   }, [employees, schedules]);
 
   const remember = (cells: CellRef[]) => recordSnapshot(weekStart, cells, schedules);
-
-  const undo = async () => {
-    if (isUndoing.current) return;
-    const step = takeUndo(weekStart, schedules);
-    if (!step) {
-      setNotice('되돌릴 작업이 없습니다.');
-      return;
-    }
-    if ('otherWeek' in step) {
-      setNotice('직전 작업은 다른 주에서 했습니다. 그 주로 이동한 뒤 Ctrl+Z를 누르세요.');
-      return;
-    }
-    isUndoing.current = true;
-    setNotice('되돌리는 중...');
-    try {
-      if (step.removeIds.length > 0) await deleteSchedules(step.removeIds);
-      for (const input of step.upserts) await upsertSchedule(input);
-      selection.clear();
-      setNotice('직전 작업을 되돌렸습니다.');
-    } catch {
-      restoreSnapshot(step.snapshot);
-      setNotice('되돌리지 못했습니다. 근무표를 확인한 뒤 Ctrl+Z를 다시 눌러 주세요.');
-    } finally {
-      isUndoing.current = false;
-    }
-  };
-
-  // 표에 포커스가 없어도 되돌릴 수 있도록 창 전체에서 받는다. 팝업이나 입력칸에서는 무시한다.
-  const undoRef = useRef(undo);
-  useEffect(() => {
-    undoRef.current = undo;
-  });
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
-      if (event.code !== 'KeyZ' && event.key.toLowerCase() !== 'z') return;
-      if ((event.target as Element).closest?.('input, textarea') || document.querySelector('[role="dialog"]')) return;
-      event.preventDefault();
-      void undoRef.current();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   const closeDeleteConfirm = () => {
     setDeleting([]);

@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeekTable from './WeekTable';
+import UndoShortcut from './UndoShortcut';
+import DayCard from './DayCard';
 import { clearHistory } from '@/lib/scheduleHistory';
 import type { Employee, WorkSchedule } from '@/types';
 
@@ -217,13 +219,36 @@ describe('WeekTable undo and selection outline', () => {
   const props = { weekStart: '2026-12-07', employees: [employee] };
   const cell = (name: RegExp) => screen.getByRole('button', { name });
   const pressUndo = () => fireEvent.keyDown(document.body, { key: 'z', code: 'KeyZ', ctrlKey: true });
+  const withUndo = (schedules: WorkSchedule[]) => (
+    <>
+      <WeekTable {...props} schedules={schedules} />
+      <UndoShortcut weekStart={props.weekStart} schedules={schedules} />
+    </>
+  );
+
+  it('restores shifts deleted from the card view', async () => {
+    const card = (schedules: WorkSchedule[]) => (
+      <>
+        <DayCard date="2026-12-07" schedules={schedules} employees={props.employees} />
+        <UndoShortcut weekStart={props.weekStart} schedules={schedules} />
+      </>
+    );
+    const view = render(card([schedule]));
+    fireEvent.click(screen.getByRole('checkbox', { name: '전체 선택' }));
+    fireEvent.click(screen.getByRole('button', { name: '삭제 (1)' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    view.rerender(card([]));
+    pressUndo();
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ work_date: '2026-12-07', shift_type: 'open' })));
+  });
 
   it('restores a deleted shift', async () => {
-    const view = render(<WeekTable {...props} schedules={[schedule]} />);
+    const view = render(withUndo([schedule]));
     fireEvent.keyDown(cell(/^테스트직원 7일/), { key: 'Delete' });
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    view.rerender(<WeekTable {...props} schedules={[]} />);
+    view.rerender(withUndo([]));
     pressUndo();
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
       id: undefined, work_date: '2026-12-07', shift_type: 'open', start_time: '10:30', end_time: '20:00',
@@ -231,19 +256,19 @@ describe('WeekTable undo and selection outline', () => {
   });
 
   it('removes pasted shifts', async () => {
-    const view = render(<WeekTable {...props} schedules={[schedule]} />);
+    const view = render(withUndo([schedule]));
     fireEvent.keyDown(cell(/^테스트직원 7일/), { key: 'c', code: 'KeyC', ctrlKey: true });
     fireEvent.mouseDown(cell(/^테스트직원 8일/));
     fireEvent.mouseUp(window);
     fireEvent.keyDown(cell(/^테스트직원 8일/), { key: 'v', code: 'KeyV', ctrlKey: true });
     await waitFor(() => expect(save).toHaveBeenCalled());
-    view.rerender(<WeekTable {...props} schedules={[schedule, { ...schedule, id: 'pasted', work_date: '2026-12-08' }]} />);
+    view.rerender(withUndo([schedule, { ...schedule, id: 'pasted', work_date: '2026-12-08' }]));
     pressUndo();
     await waitFor(() => expect(removeMany).toHaveBeenCalledWith(['pasted']));
   });
 
   it('skips an editor that was closed without saving', async () => {
-    render(<WeekTable {...props} schedules={[schedule]} />);
+    render(withUndo([schedule]));
     fireEvent.doubleClick(cell(/^테스트직원 7일/));
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

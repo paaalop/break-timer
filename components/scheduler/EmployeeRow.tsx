@@ -514,6 +514,8 @@ interface EmployeeRowProps {
   isSelected: boolean;
   isSelectionMode?: boolean;
   onToggleSelect: (id: string) => void;
+  /** 편집창을 열기 직전에 호출한다 (되돌리기 기록용) */
+  onOpenEditor?: () => void;
   onLongPress?: (id: string) => void;
   onBreakClick?: (schedule: WorkSchedule) => void;
   /** 모바일 카드 리스트에서 마지막 아이템 여부 (하단 divider 제거) */
@@ -538,6 +540,7 @@ function EmployeeRowContent({
   isSelected,
   isSelectionMode = false,
   onToggleSelect,
+  onOpenEditor,
   onLongPress,
   isLast = false,
   variant,
@@ -547,6 +550,11 @@ function EmployeeRowContent({
   const [startTime] = useState(schedule.start_time);
   const [endTime] = useState(schedule.end_time);
   const [showSheet, setShowSheet] = useState(false);
+
+  const openEditor = () => {
+    onOpenEditor?.();
+    setShowSheet(true);
+  };
 
   // ── 롱프레스 제스처 핸들링 ──────────────────────────────────────────────────
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -603,7 +611,7 @@ function EmployeeRowContent({
     if (isSelectionMode) {
       onToggleSelect(schedule.id);
     } else {
-      setShowSheet(true);
+      openEditor();
     }
   };
 
@@ -758,7 +766,7 @@ function EmployeeRowContent({
         <>
           <tr
             className={variant === 'desktop' ? 'cursor-pointer hover:bg-[var(--color-surface-subtle)]' : 'hidden md:table-row cursor-pointer hover:bg-[var(--color-surface-subtle)]'}
-            onClick={() => setShowSheet(true)}
+            onClick={openEditor}
             style={{
               background: isSelected ? 'var(--color-surface-subtle)' : 'transparent',
               transition: 'background 0.15s ease',

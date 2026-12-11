@@ -4,6 +4,7 @@ import { forwardRef, useState, useEffect, useMemo } from 'react';
 import type { WorkSchedule, Employee } from '@/types';
 import DayCard from './DayCard';
 import WeekTable from './WeekTable';
+import UndoShortcut from './UndoShortcut';
 import { useStoredView } from '@/hooks/useStoredView';
 import { getWeekDates, parseDate, formatDateToYYYYMMDD, formatWeekRange } from '@/lib/weekUtils';
 
@@ -227,6 +228,11 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
             ))}
           </div>
         )}
+      </div>
+
+      {/* 표·카드 공통 Ctrl+Z */}
+      <div className="hidden md:block">
+        <UndoShortcut weekStart={weekStart} schedules={schedules} />
       </div>
     </div>
   );

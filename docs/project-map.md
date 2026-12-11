@@ -32,6 +32,7 @@
 - `components/employees/EmployeeForm.tsx`: 직원 등록·수정 폼(PC 모달, 모바일 시트).
 - `components/scheduler/`: 근무표 그리드·행, 내보내기, 휴게 모달과 경고.
 - `components/ui/EmployeeBadges.tsx`: 직무·미성년자 뱃지.
+- `components/scheduler/UndoShortcut.tsx`: 표·카드 공통 Ctrl+Z.
 - `components/scheduler/WeekTable.tsx`: PC 직원 × 요일 근무표.
 - `hooks/useCellSelection.ts`: 주간 표의 여러 칸 선택.
 - `hooks/useStoredView.ts`: PC 근무표의 표·카드 보기 선택 저장.

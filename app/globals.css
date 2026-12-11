@@ -1132,19 +1132,19 @@ textarea {
 }
 
 .week-table__cell[data-edge-top="true"]::after {
-  border-top-width: 3px;
+  border-top-width: 2px;
 }
 
 .week-table__cell[data-edge-bottom="true"]::after {
-  border-bottom-width: 3px;
+  border-bottom-width: 2px;
 }
 
 .week-table__cell[data-edge-left="true"]::after {
-  border-left-width: 3px;
+  border-left-width: 2px;
 }
 
 .week-table__cell[data-edge-right="true"]::after {
-  border-right-width: 3px;
+  border-right-width: 2px;
 }
 
 /* 옆 칸도 선택됐으면 세로선(1px)까지 덮어 테두리가 끊기지 않게 한다. */

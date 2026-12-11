@@ -3,7 +3,8 @@
 import { useState, useMemo, useId } from 'react';
 import type { WorkSchedule, Employee, ShiftType } from '@/types';
 import { SHIFT_DEFAULTS, SHIFT_LABELS, SHIFT_TEXT_COLOR } from '@/lib/constants';
-import { formatDayLabel } from '@/lib/weekUtils';
+import { formatDayLabel, getWeekStartFromDate, parseDate } from '@/lib/weekUtils';
+import { recordSnapshot } from '@/lib/scheduleHistory';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import EmployeeRow from './EmployeeRow';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
@@ -29,6 +30,14 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [bulkDeleteError, setBulkDeleteError] = useState(false);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+
+  // Ctrl+Z로 되돌릴 수 있도록 바꾸기 직전의 근무를 기록한다.
+  const remember = (employeeIds: string[]) => recordSnapshot(
+    getWeekStartFromDate(parseDate(date)),
+    employeeIds.map((employeeId) => ({ employee_id: employeeId, work_date: date })),
+    schedules,
+  );
 
   // 스케줄 목록 정렬: 1. 근무시간 오름차순 (시작시간 -> 종료시간), 2. 이름 오름차순
   const sortedSchedules = useMemo(() => {
@@ -76,6 +85,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
   const handleAddEmployees = async (selectedEmployees: Employee[]) => {
     if (selectedEmployees.length === 0) return;
     setIsAdding(true);
+    remember(selectedEmployees.map((employee) => employee.id));
 
     try {
       // 일부가 실패해도 나머지 저장이 끝난 뒤에 알린다.
@@ -107,6 +117,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
     if (selectedScheduleIds.length === 0) return;
     setIsBulkDeleting(true);
     setBulkDeleteError(false);
+    remember(schedules.filter((s) => selectedScheduleIds.includes(s.id)).map((s) => s.employee_id));
     try {
       await deleteSchedules(selectedScheduleIds);
       setSelectedScheduleIds([]);
@@ -274,6 +285,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
               isSelected={selectedScheduleIds.includes(s.id)}
               isSelectionMode={isSelectionMode}
               onToggleSelect={handleToggleSelectOne}
+              onOpenEditor={() => remember([s.employee_id])}
               onLongPress={handleLongPress}
               isLast={idx === sortedSchedules.length - 1}
               variant="mobile"
@@ -336,6 +348,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
                   schedule={s}
                   isSelected={selectedScheduleIds.includes(s.id)}
                   onToggleSelect={handleToggleSelectOne}
+                  onOpenEditor={() => remember([s.employee_id])}
                   isLast={idx === sortedSchedules.length - 1}
                   variant="desktop"
                 />
@@ -399,7 +412,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
         title={`근무 ${selectedScheduleIds.length}건을 삭제하시겠습니까?`}
         description={
           <>
-            {formatDayLabel(date)}의 선택한 근무가 삭제되며 되돌릴 수 없습니다.
+            {formatDayLabel(date)}의 선택한 근무가 삭제{isDesktop ? '됩니다. 삭제한 뒤 Ctrl+Z로 되돌릴 수 있습니다.' : '되며 되돌릴 수 없습니다.'}
             {bulkDeleteError && (
               <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
                 삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
@@ -424,6 +437,7 @@ export default function DayCard({ date, schedules, employees }: DayCardProps) {
           onClose={() => setShowSyncModal(false)}
           onSync={async (mode) => {
             setIsSyncing(true);
+            remember([...new Set([...employees.map((e) => e.id), ...schedules.map((s) => s.employee_id)])]);
             try {
               await syncDaySchedules(date, mode, employees);
             } finally {
