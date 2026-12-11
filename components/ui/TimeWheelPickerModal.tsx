@@ -112,21 +112,6 @@ function TimeWheelPicker({
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h2 id={titleId} className="ui-overlay-title">{title}</h2>
-        <span
-          aria-hidden="true"
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 'var(--radius-round)',
-            background: 'var(--color-muted-bg)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--color-primary)',
-          }}
-        >
-          ◷
-        </span>
       </div>
 
       <div style={{ position: 'relative', height: PICKER_HEIGHT, display: 'flex', alignItems: 'center', overflow: 'hidden' }}>

@@ -90,3 +90,11 @@ describe('editor context', () => {
     expect(within(dialog).getByText('테스트직원')).toBeInTheDocument();
   });
 });
+
+describe('initial focus', () => {
+  it('does not start on the delete button in the mobile sheet', async () => {
+    const dialog = openEditor();
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    expect(document.activeElement).not.toBe(within(dialog).getByRole('button', { name: '근무 삭제' }));
+  });
+});

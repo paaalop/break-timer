@@ -417,6 +417,7 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
               <button
                 type="button"
                 className="ui-touch"
+                data-skip-autofocus
                 onClick={() => setShowDeleteConfirmDialog(true)}
                 disabled={isSaving || isDeleting}
                 style={{

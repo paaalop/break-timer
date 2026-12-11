@@ -31,6 +31,8 @@ export default function SchedulerPage() {
   const exportRef = useRef<HTMLDivElement>(null);
   const [manualBreakTarget, setManualBreakTarget] = useState<WorkSchedule | null>(null);
   const [showAutoFillConfirm, setShowAutoFillConfirm] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const autoFillCount = showAutoFillConfirm
     ? getAutoFillTargets(selectedWeekStart, schedules, employees).length
     : 0;
@@ -62,6 +64,8 @@ export default function SchedulerPage() {
   const handleDownload = useCallback(async () => {
     const targetElement = exportRef.current || captureRef.current;
     if (!targetElement) return;
+    setIsExporting(true);
+    setExportFailed(false);
     try {
       // 폰트 완전 로딩 보장
       if (typeof document !== 'undefined' && document.fonts) {
@@ -83,6 +87,9 @@ export default function SchedulerPage() {
       link.click();
     } catch (err) {
       console.error('이미지 다운로드 실패:', err);
+      setExportFailed(true);
+    } finally {
+      setIsExporting(false);
     }
   }, [selectedWeekStart]);
 
@@ -108,10 +115,11 @@ export default function SchedulerPage() {
               <button
                 id="download-schedule-btn-mobile"
                 onClick={handleDownload}
+                disabled={isExporting}
                 title="주간 근무표 이미지 저장"
                 className="ui-button ui-button--quiet ui-button--sm"
               >
-                이미지 추출
+                {isExporting ? '추출 중...' : '이미지 추출'}
               </button>
             )}
           />
@@ -138,10 +146,11 @@ export default function SchedulerPage() {
             <button
               id="download-schedule-btn"
               onClick={handleDownload}
+              disabled={isExporting}
               title="주간 근무표 이미지 저장"
               className="ui-button ui-button--secondary ui-button--sm"
             >
-              이미지 추출
+              {isExporting ? '추출 중...' : '이미지 추출'}
             </button>
             <button
               id="autofill-schedule-btn"
@@ -171,6 +180,12 @@ export default function SchedulerPage() {
             >
               다시 불러오기
             </button>
+          </div>
+        )}
+
+        {exportFailed && (
+          <div role="alert" className="ui-alert ui-alert--danger mx-4 sm:mx-0" style={{ marginBottom: 16 }}>
+            이미지를 만들지 못했습니다. 이미지 추출을 다시 눌러 주세요.
           </div>
         )}
 

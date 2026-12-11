@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useId } from 'react';
 import type { WorkSchedule, Employee, ShiftType } from '@/types';
 import { SHIFT_DEFAULTS, SHIFT_LABELS, SHIFT_TEXT_COLOR } from '@/lib/constants';
 import { formatDayLabel } from '@/lib/weekUtils';
@@ -458,6 +458,7 @@ interface SyncBottomSheetProps {
 export function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [syncError, setSyncError] = useState(false);
+  const titleId = useId();
 
   const runSync = async (mode: 'missing_only' | 'reset_all') => {
     setSyncError(false);
@@ -480,11 +481,12 @@ export function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottom
     <>
       <BottomSheet
       onClose={onClose}
+      titleId={titleId}
       maxHeight="90vh"
       padding="10px 20px 32px"
     >
       <div style={{ marginBottom: 12, marginTop: 8 }}>
-        <h3 style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
+        <h3 id={titleId} style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
           {formatDayLabel(date)} 근무 채우기
         </h3>
       </div>
@@ -602,6 +604,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [addError, setAddError] = useState(false);
+  const titleId = useId();
   // 일부만 저장된 뒤에는 저장된 직원이 목록에서 빠지므로, 남아 있는 선택만 센다.
   const selectedEmps = availableEmployees.filter((e) => selectedIds.includes(e.id));
   const selectedCount = selectedEmps.length;
@@ -782,12 +785,12 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
 
   if (isDesktop) {
     return (
-      <Dialog onClose={onClose} maxWidth={480}>
+      <Dialog onClose={onClose} titleId={titleId} maxWidth={480}>
         <div className="emp-modal">
           {/* 헤더 */}
           <div className="emp-modal__header">
             <div>
-              <h3 className="ui-overlay-title" style={{ margin: 0 }}>
+              <h3 id={titleId} className="ui-overlay-title" style={{ margin: 0 }}>
                 근무자 추가
               </h3>
               <span style={{ fontSize: 'var(--text-caption-size)', color: 'var(--color-text-muted)', marginTop: 2, display: 'block' }}>
@@ -852,6 +855,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
   return (
     <BottomSheet
       onClose={onClose}
+      titleId={titleId}
       maxWidth={480}
       maxHeight="88vh"
       padding="12px 0 24px"
@@ -871,7 +875,7 @@ function AddEmployeeBottomSheet({ date, availableEmployees, onClose, onAdd }: Ad
         }}
       >
         <div>
-          <h3 style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
+          <h3 id={titleId} style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
             근무자 추가
           </h3>
           <span style={{ fontSize: 'var(--text-caption-size)', color: 'var(--color-text-muted)', marginTop: 2, display: 'block' }}>

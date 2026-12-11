@@ -110,7 +110,9 @@ export default function Overlay({
     }
 
     const focusTimer = window.setTimeout(() => {
-      const firstFocusable = panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      // 삭제처럼 위험한 버튼(data-skip-autofocus)에는 첫 포커스를 주지 않는다.
+      const firstFocusable = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? [])
+        .find((element) => !element.hasAttribute('data-skip-autofocus'));
       (firstFocusable ?? panelRef.current)?.focus();
     }, 0);
 

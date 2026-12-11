@@ -26,14 +26,18 @@ export default function DateNavigator({
       <button type="button" className="ui-date-navigator__button" onClick={onPrevious} aria-label={previousLabel}>
         ‹
       </button>
-      <button
-        type="button"
-        className="ui-date-navigator__label"
-        style={{ background: 'transparent', border: 0, cursor: onLabelClick ? 'pointer' : 'default', ...labelStyle }}
-        onClick={onLabelClick}
-      >
-        {label}
-      </button>
+      {onLabelClick ? (
+        <button
+          type="button"
+          className="ui-date-navigator__label"
+          style={{ background: 'transparent', border: 0, cursor: 'pointer', ...labelStyle }}
+          onClick={onLabelClick}
+        >
+          {label}
+        </button>
+      ) : (
+        <span className="ui-date-navigator__label" style={labelStyle}>{label}</span>
+      )}
       <button type="button" className="ui-date-navigator__button" onClick={onNext} aria-label={nextLabel}>
         ›
       </button>
