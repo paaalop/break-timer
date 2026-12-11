@@ -1010,24 +1010,6 @@ textarea {
   width: 88px;
 }
 
-.week-table__day {
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  display: block;
-  padding: var(--space-1) 0;
-  width: 100%;
-}
-
-.week-table__day:hover {
-  background: var(--color-muted-bg-hover);
-}
-
-.week-table__day:focus-visible {
-  outline: 2px solid var(--color-primary);
-}
-
 .week-table__date {
   display: block;
   font-size: var(--text-label-size);
@@ -1057,11 +1039,11 @@ textarea {
   color: var(--color-on-primary);
 }
 
-.week-table thead .week-table__today :is(.week-table__day, .ui-button) {
+.week-table thead .week-table__today .ui-button {
   background: transparent;
 }
 
-.week-table thead .week-table__today :is(.week-table__day, .ui-button):hover {
+.week-table thead .week-table__today .ui-button:hover {
   background: var(--color-on-primary-subtle);
 }
 

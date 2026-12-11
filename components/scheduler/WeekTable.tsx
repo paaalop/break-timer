@@ -1,16 +1,15 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { WorkSchedule, Employee, ShiftType } from '@/types';
 import { getShiftDisplay, SHIFT_DEFAULTS, SHIFT_LABELS } from '@/lib/constants';
-import { formatDateToYYYYMMDD, formatDayLabel, getWeekDates, parseDate } from '@/lib/weekUtils';
+import { formatDateToYYYYMMDD, getWeekDates, parseDate } from '@/lib/weekUtils';
 import { formatTimeHHMM } from '@/lib/timeUtils';
 import { formatHours, getPaidMinutes } from '@/lib/workHours';
 import { useScheduleStore } from '@/store/useScheduleStore';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
-import Dialog from '@/components/ui/Dialog';
 import { ShiftBottomSheet } from './EmployeeRow';
-import DayCard, { SyncBottomSheet } from './DayCard';
+import { SyncBottomSheet } from './DayCard';
 
 interface WeekTableProps {
   weekStart: string;
@@ -44,8 +43,6 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   const [editing, setEditing] = useState<WorkSchedule | null>(null);
   const [fillDate, setFillDate] = useState<string | null>(null);
   const [isFilling, setIsFilling] = useState(false);
-  const [openDate, setOpenDate] = useState<string | null>(null);
-  const dayTitleId = useId();
   const dates = useMemo(() => getWeekDates(weekStart), [weekStart]);
   const today = formatDateToYYYYMMDD(new Date());
 
@@ -72,17 +69,10 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                 const isWeekend = d.getDay() === 0 || d.getDay() === 6;
                 return (
                   <th key={date} scope="col" className={todayClass(date)} aria-current={date === today ? 'date' : undefined}>
-                    <button
-                      type="button"
-                      className="week-table__day"
-                      aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일 근무 보기`}
-                      onClick={() => setOpenDate(date)}
-                    >
-                      <span className="week-table__date" style={isWeekend && date !== today ? { color: 'var(--color-weekend)' } : undefined}>
-                        {DAY_NAMES[d.getDay()]} {d.getDate()} ›
-                      </span>
-                      <span className="week-table__meta">{schedules.filter((s) => s.work_date === date).length}명</span>
-                    </button>
+                    <span className="week-table__date" style={isWeekend && date !== today ? { color: 'var(--color-weekend)' } : undefined}>
+                      {DAY_NAMES[d.getDay()]} {d.getDate()}
+                    </span>
+                    <span className="week-table__meta">{schedules.filter((s) => s.work_date === date).length}명</span>
                     <button
                       type="button"
                       className="ui-button ui-button--quiet ui-button--sm"
@@ -169,25 +159,6 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
           </tfoot>
         </table>
       </div>
-
-      {openDate && (
-        <Dialog onClose={() => setOpenDate(null)} titleId={dayTitleId} maxWidth={520}>
-          <div className="emp-modal">
-            <div className="emp-modal__header">
-              <h2 id={dayTitleId} className="ui-overlay-title">{formatDayLabel(openDate)} 근무</h2>
-              <button type="button" className="emp-modal__close" onClick={() => setOpenDate(null)} aria-label="닫기">✕</button>
-            </div>
-            <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-              <DayCard
-                key={openDate}
-                date={openDate}
-                schedules={schedules.filter((s) => s.work_date === openDate)}
-                employees={employees}
-              />
-            </div>
-          </div>
-        </Dialog>
-      )}
 
       {editing && (
         <ShiftBottomSheet
