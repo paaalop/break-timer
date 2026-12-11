@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export interface Cell {
   row: number;
@@ -61,7 +62,10 @@ export function useCellSelection() {
   }, []);
 
   const dragTo = useCallback((cell: Cell) => {
-    if (isDragging.current && anchor.current) setSelected(range(anchor.current, cell));
+    const start = anchor.current;
+    if (!isDragging.current || !start) return;
+    // React가 갱신을 미루면 선택이 마우스보다 한 프레임 늦게 따라오므로 바로 반영한다.
+    flushSync(() => setSelected(range(start, cell)));
   }, []);
 
   const move = useCallback((from: Cell, to: Cell, extend: boolean) => {
