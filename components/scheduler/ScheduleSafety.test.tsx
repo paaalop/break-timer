@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import EmployeeRow from './EmployeeRow';
 import DayCard from './DayCard';
 import type { WorkSchedule } from '@/types';
@@ -96,5 +96,31 @@ describe('initial focus', () => {
     const dialog = openEditor();
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     expect(document.activeElement).not.toBe(within(dialog).getByRole('button', { name: '근무 삭제' }));
+  });
+});
+
+describe('desktop time typing', () => {
+  const desktop = () => vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('accepts digits without a colon and saves with Enter', async () => {
+    desktop();
+    const dialog = openEditor();
+    const end = within(dialog).getByRole('textbox', { name: '종료 시간' });
+    fireEvent.change(end, { target: { value: '1830' } });
+    fireEvent.keyDown(end, { key: 'Enter' });
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ start_time: '10:30', end_time: '18:30' })));
+  });
+
+  it.each([
+    ['25:00', '처럼 입력해 주세요'],
+    ['23:00', '영업시간'],
+    ['10:30', '늦게 설정'],
+  ])('blocks saving the end time %s', (value, message) => {
+    desktop();
+    const dialog = openEditor();
+    fireEvent.change(within(dialog).getByRole('textbox', { name: '종료 시간' }), { target: { value } });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(message);
+    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
   });
 });

@@ -473,6 +473,7 @@ export function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottom
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [syncError, setSyncError] = useState(false);
   const titleId = useId();
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   const runSync = async (mode: 'missing_only' | 'reset_all') => {
     setSyncError(false);
@@ -491,14 +492,8 @@ export function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottom
     </div>
   );
 
-  return (
+  const content = (
     <>
-      <BottomSheet
-      onClose={onClose}
-      titleId={titleId}
-      maxHeight="90vh"
-      padding="10px 20px 32px"
-    >
       <div style={{ marginBottom: 12, marginTop: 8 }}>
         <h3 id={titleId} style={{ fontSize: 'var(--text-overlay-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0 }}>
           {formatDayLabel(date)} 근무 채우기
@@ -581,7 +576,20 @@ export function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottom
       >
         취소
       </button>
-      </BottomSheet>
+    </>
+  );
+
+  return (
+    <>
+      {isDesktop ? (
+        <Dialog onClose={onClose} titleId={titleId} maxWidth={420}>
+          <div style={{ padding: '16px 24px 24px' }}>{content}</div>
+        </Dialog>
+      ) : (
+        <BottomSheet onClose={onClose} titleId={titleId} maxHeight="90vh" padding="10px 20px 32px">
+          {content}
+        </BottomSheet>
+      )}
       <ConfirmDialog
         open={showResetConfirm}
         title="모두 지우고 다시 채우시겠습니까?"

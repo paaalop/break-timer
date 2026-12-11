@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useId } from 'react';
+import { Fragment, useState, useRef, useId } from 'react';
 import type { WorkSchedule, ShiftType } from '@/types';
 import { SHIFT_LABELS, SHIFT_DEFAULTS, CUSTOM_LABEL_MAX_LENGTH, getShiftTimes, isFixedPartShift, isPartShift, getShiftDisplay, normalizeCustomLabel } from '@/lib/constants';
 import { useScheduleStore } from '@/store/useScheduleStore';
@@ -11,7 +11,7 @@ import ShiftTypePicker from '@/components/ui/ShiftTypePicker';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import TimeWheelPickerModal from '@/components/ui/TimeWheelPickerModal';
-import { formatTimeHHMM } from '@/lib/timeUtils';
+import { formatTimeHHMM, parseTimeInput } from '@/lib/timeUtils';
 import { formatDayLabel } from '@/lib/weekUtils';
 import { isBreakOutsideWorkHours } from '@/lib/scheduleValidation';
 import BreakWarningBanner from './BreakWarningBanner';
@@ -119,6 +119,9 @@ function FlipAvatarCheckbox({
   );
 }
 
+const OPEN_TIME = '10:30';
+const CLOSE_TIME = '21:30';
+
 // ─── 근무 타입 바텀시트 ──────────────────────────────────────────────────────
 interface ShiftBottomSheetProps {
   schedule: WorkSchedule;
@@ -154,9 +157,19 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
   const isFixedTime = !isCustom && isFixedPartShift(shiftType);
   // 오픈·마감·오마의 기본 시간. 시간을 고쳐도 타입은 유지한다.
   const defaultTimes = !isCustom && !isPartShift(shiftType) ? SHIFT_DEFAULTS[shiftType] : null;
-  const isTimeChanged = !!defaultTimes && (startTime !== defaultTimes.start || endTime !== defaultTimes.end);
-  const isTimeInvalid = !isFixedTime && startTime >= endTime;
-  const canSave = !isSaving && !isDeleting && !(isCustom && !customLabel.trim()) && !isTimeInvalid;
+  const start = parseTimeInput(startTime);
+  const end = parseTimeInput(endTime);
+  const isTimeChanged = !!defaultTimes && (start !== defaultTimes.start || end !== defaultTimes.end);
+  // 이미 저장돼 있던 값은 영업시간 밖이어도 그대로 저장할 수 있게 한다.
+  const isOutOfHours = (time: string, saved: string) =>
+    time !== formatTimeHHMM(saved) && (time < OPEN_TIME || time > CLOSE_TIME);
+  const timeError = isFixedTime ? null
+    : !start || !end ? '시간은 17:30 또는 1730처럼 입력해 주세요.'
+      : isOutOfHours(start, schedule.start_time) || isOutOfHours(end, schedule.end_time)
+        ? `영업시간(${OPEN_TIME}~${CLOSE_TIME}) 안에서 입력해 주세요.`
+        : start >= end ? '종료 시간을 시작 시간보다 늦게 설정해 주세요.'
+          : null;
+  const canSave = !isSaving && !isDeleting && !(isCustom && !customLabel.trim()) && !timeError;
 
   const closeDeleteConfirm = () => {
     setShowDeleteConfirmDialog(false);
@@ -207,8 +220,8 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
         work_date: schedule.work_date,
         shift_type: labeled.shift_type,
         custom_label: labeled.custom_label,
-        start_time: startTime,
-        end_time: endTime,
+        start_time: start ?? startTime,
+        end_time: end ?? endTime,
         break_start_time: schedule.break_start_time,
         break_end_time: schedule.break_end_time,
       });
@@ -276,60 +289,89 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
       {!isFixedTime && (
         <div>
           <label style={labelStyle}>근무 시간</label>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
-            {/* 시작 시간 버튼 */}
-            <div style={{ position: 'relative', flex: 1 }}>
-              <button
-                type="button"
-                onClick={() => setPickerTarget('start')}
-                style={sheetUnderlineButtonStyle}
-              >
-                <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
-                  {startTime}
-                </span>
-                <div
-                  style={{
-                    color: 'var(--color-text-muted)',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
-                    <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-              </button>
+          {isDesktop ? (
+            // PC에서는 휠 대신 직접 입력한다.
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
+              {([
+                ['시작 시간', startTime, setStartTime],
+                ['종료 시간', endTime, setEndTime],
+              ] as const).map(([label, value, setValue], index) => (
+                <Fragment key={label}>
+                  {index === 1 && <span style={{ color: 'var(--color-text-muted)', flexShrink: 0 }}>~</span>}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={label}
+                    value={value}
+                    maxLength={5}
+                    disabled={isSaving}
+                    style={{ ...sheetUnderlineButtonStyle, flex: 1, minWidth: 0, cursor: 'text', fontVariantNumeric: 'tabular-nums' }}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setValue(e.target.value)}
+                    onBlur={() => setValue(parseTimeInput(value) ?? value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void handleSave();
+                    }}
+                  />
+                </Fragment>
+              ))}
             </div>
-
-            <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-size)', flexShrink: 0 }}>~</span>
-
-            {/* 종료 시간 버튼 */}
-            <div style={{ position: 'relative', flex: 1 }}>
-              <button
-                type="button"
-                onClick={() => setPickerTarget('end')}
-                style={sheetUnderlineButtonStyle}
-              >
-                <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
-                  {endTime}
-                </span>
-                <div
-                  style={{
-                    color: 'var(--color-text-muted)',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%' }}>
+              {/* 시작 시간 버튼 */}
+              <div style={{ position: 'relative', flex: 1 }}>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('start')}
+                  style={sheetUnderlineButtonStyle}
                 >
-                  <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
-                    <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </div>
-              </button>
+                  <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
+                    {startTime}
+                  </span>
+                  <div
+                    style={{
+                      color: 'var(--color-text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+                      <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
+
+              <span style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-size)', flexShrink: 0 }}>~</span>
+
+              {/* 종료 시간 버튼 */}
+              <div style={{ position: 'relative', flex: 1 }}>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('end')}
+                  style={sheetUnderlineButtonStyle}
+                >
+                  <span style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)' }}>
+                    {endTime}
+                  </span>
+                  <div
+                    style={{
+                      color: 'var(--color-text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none">
+                      <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
             </div>
-          </div>
-          {isTimeInvalid && (
+          )}
+          {timeError && (
             <p role="alert" className="ui-caption" style={{ color: 'var(--color-danger)', margin: '8px 0 0' }}>
-              종료 시간을 시작 시간보다 늦게 설정해 주세요.
+              {timeError}
             </p>
           )}
           {isTimeChanged && defaultTimes && (
@@ -470,8 +512,8 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
         isOpen={pickerTarget !== null}
         value={pickerTarget === 'start' ? startTime : endTime}
         title={pickerTarget === 'start' ? '근무 시작 시간을 알려주세요' : '근무 종료 시간을 알려주세요'}
-        minTime="10:30"
-        maxTime="21:30"
+        minTime={OPEN_TIME}
+        maxTime={CLOSE_TIME}
         zIndex={400}
         onClose={() => setPickerTarget(null)}
         onConfirm={(newTime) => {
