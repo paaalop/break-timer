@@ -1029,10 +1029,6 @@ textarea {
   background: var(--color-row-stripe);
 }
 
-.week-table tbody tr:nth-child(even) .ui-employee-badge:not(.ui-employee-badge--minor) {
-  background: var(--color-surface);
-}
-
 /* 오늘 열은 줄무늬와 헷갈리지 않도록 배경이 아니라 진한 제목과 테두리로 구분한다. */
 .week-table thead .week-table__today {
   background: var(--color-primary);

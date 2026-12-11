@@ -159,7 +159,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                   <th scope="row" className="week-table__name">
                     <span className="ui-label" style={{ display: 'block', fontWeight: 700 }}>{employee.name}</span>
                     <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                      <EmployeeBadges roles={employee.available_roles ?? []} isMinor={employee.is_minor} />
+                      <EmployeeBadges roles={[]} isMinor={employee.is_minor} />
                     </span>
                   </th>
                   {dates.map((date, colIndex) => {
