@@ -29,6 +29,7 @@
   --color-shift-oma: #7e22ce;
   --color-shift-part: #0f766e;
   --color-weekend: #b83227;
+  --color-row-stripe: #f6f4f1;
   --color-overlay: rgb(0 0 0 / 45%);
   --color-overlay-strong: rgb(0 0 0 / 50%);
   --color-on-primary: #ffffff;
@@ -990,7 +991,16 @@ textarea {
   font-weight: 500;
 }
 
-.week-table .week-table__today {
+.week-table tbody tr:nth-child(even) > * {
+  background: var(--color-row-stripe);
+}
+
+.week-table tbody tr:nth-child(even) .ui-employee-badge:not(.ui-employee-badge--minor) {
+  background: var(--color-surface);
+}
+
+.week-table .week-table__today,
+.week-table tbody tr:nth-child(even) > .week-table__today {
   background: var(--color-muted-bg);
 }
 
