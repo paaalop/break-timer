@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeekTable from './WeekTable';
+import { clearHistory } from '@/lib/scheduleHistory';
 import type { Employee, WorkSchedule } from '@/types';
 
 const { save, remove, removeMany } = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn(), removeMany: vi.fn() }));
@@ -16,6 +17,7 @@ const schedule: WorkSchedule = {
 };
 
 beforeEach(() => {
+  clearHistory();
   save.mockReset().mockResolvedValue(undefined);
   remove.mockReset().mockResolvedValue(undefined);
   removeMany.mockReset().mockResolvedValue(undefined);
@@ -208,5 +210,56 @@ describe('WeekTable copy and paste', () => {
     expect(save).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '바꾸기' }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', shift_type: 'open', custom_label: null })));
+  });
+});
+
+describe('WeekTable undo and selection outline', () => {
+  const props = { weekStart: '2026-12-07', employees: [employee] };
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+  const pressUndo = () => fireEvent.keyDown(document.body, { key: 'z', code: 'KeyZ', ctrlKey: true });
+
+  it('restores a deleted shift', async () => {
+    const view = render(<WeekTable {...props} schedules={[schedule]} />);
+    fireEvent.keyDown(cell(/^테스트직원 7일/), { key: 'Delete' });
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    view.rerender(<WeekTable {...props} schedules={[]} />);
+    pressUndo();
+    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
+      id: undefined, work_date: '2026-12-07', shift_type: 'open', start_time: '10:30', end_time: '20:00',
+    })));
+  });
+
+  it('removes pasted shifts', async () => {
+    const view = render(<WeekTable {...props} schedules={[schedule]} />);
+    fireEvent.keyDown(cell(/^테스트직원 7일/), { key: 'c', code: 'KeyC', ctrlKey: true });
+    fireEvent.mouseDown(cell(/^테스트직원 8일/));
+    fireEvent.mouseUp(window);
+    fireEvent.keyDown(cell(/^테스트직원 8일/), { key: 'v', code: 'KeyV', ctrlKey: true });
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    view.rerender(<WeekTable {...props} schedules={[schedule, { ...schedule, id: 'pasted', work_date: '2026-12-08' }]} />);
+    pressUndo();
+    await waitFor(() => expect(removeMany).toHaveBeenCalledWith(['pasted']));
+  });
+
+  it('skips an editor that was closed without saving', async () => {
+    render(<WeekTable {...props} schedules={[schedule]} />);
+    fireEvent.doubleClick(cell(/^테스트직원 7일/));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    pressUndo();
+    expect(await screen.findByText('되돌릴 작업이 없습니다.')).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+    expect(removeMany).not.toHaveBeenCalled();
+  });
+
+  it('draws the selection border only around the outside', () => {
+    render(<WeekTable {...props} schedules={[schedule]} />);
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.mouseDown(cell(/^테스트직원 8일/), { shiftKey: true });
+    expect(cell(/^테스트직원 7일/)).toHaveAttribute('data-edge-right', 'false');
+    expect(cell(/^테스트직원 7일/)).toHaveAttribute('data-edge-left', 'true');
+    expect(cell(/^테스트직원 8일/)).toHaveAttribute('data-edge-left', 'false');
+    expect(cell(/^테스트직원 8일/)).toHaveAttribute('data-edge-right', 'true');
   });
 });

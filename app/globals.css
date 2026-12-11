@@ -1086,6 +1086,7 @@ textarea {
 }
 
 .week-table__cell {
+  position: relative;
   touch-action: manipulation;
   user-select: none;
   align-items: center;
@@ -1113,8 +1114,42 @@ textarea {
 .week-table__cell[data-selected="true"],
 .week-table__cell[data-selected="true"]:hover {
   background: var(--color-selection);
-  outline: 3px solid var(--color-primary);
-  outline-offset: -3px;
+}
+
+/* 선택한 묶음의 바깥쪽에만 테두리를 그린다. 이웃한 칸 사이에는 선이 없다. */
+.week-table__cell[data-selected="true"],
+.week-table__cell[data-selected="true"]:focus,
+.week-table__cell[data-selected="true"]:focus-visible {
+  outline: none;
+}
+
+.week-table__cell[data-selected="true"]::after {
+  border: 0 solid var(--color-primary);
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.week-table__cell[data-edge-top="true"]::after {
+  border-top-width: 3px;
+}
+
+.week-table__cell[data-edge-bottom="true"]::after {
+  border-bottom-width: 3px;
+}
+
+.week-table__cell[data-edge-left="true"]::after {
+  border-left-width: 3px;
+}
+
+.week-table__cell[data-edge-right="true"]::after {
+  border-right-width: 3px;
+}
+
+/* 옆 칸도 선택됐으면 세로선(1px)까지 덮어 테두리가 끊기지 않게 한다. */
+.week-table__cell[data-selected="true"][data-edge-right="false"]::after {
+  right: -1px;
 }
 
 .week-table__notice {
