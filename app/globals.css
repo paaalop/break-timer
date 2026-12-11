@@ -989,10 +989,14 @@ textarea {
   vertical-align: top;
 }
 
+.week-table__name {
+  background: var(--color-surface);
+}
+
+/* 이름 열은 가로 스크롤 때 왼쪽에 고정한다. 제목·합계 줄은 다른 칸과 같은 배경을 쓴다. */
 .week-table__name,
 .week-table thead th:first-child,
 .week-table tfoot th {
-  background: var(--color-surface);
   left: 0;
   position: sticky;
   width: 124px;
