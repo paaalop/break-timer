@@ -115,9 +115,11 @@ function FlipAvatarCheckbox({
 interface ShiftBottomSheetProps {
   schedule: WorkSchedule;
   onClose: () => void;
+  /** 아직 저장되지 않은 새 근무 (id가 비어 있음) */
+  isNew?: boolean;
 }
 
-function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
+export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBottomSheetProps) {
   const { upsertSchedule, deleteSchedule } = useScheduleStore();
   const [shiftType, setShiftType] = useState<ShiftType>(schedule.shift_type);
   const [isCustom, setIsCustom] = useState(!!schedule.custom_label?.trim());
@@ -135,7 +137,7 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
   const dayLabel = formatDayLabel(schedule.work_date);
   const editorTitle = (
     <>
-      근무 수정
+      {isNew ? '근무 추가' : '근무 수정'}
       <span style={{ marginLeft: 8, fontSize: 'var(--text-label-size)', fontWeight: 500, color: 'var(--color-text-subtle)' }}>{dayLabel}</span>
     </>
   );
@@ -358,15 +360,17 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
             </div>
             <div className="emp-modal__body">{fields}</div>
             <div className="emp-modal__footer">
-              <button
-                type="button"
-                className="ui-button ui-button--secondary emp-modal__delete"
-                onClick={() => setShowDeleteConfirmDialog(true)}
-                disabled={isSaving || isDeleting}
-              >
-                근무 삭제
-              </button>
-              <div className="emp-modal__footer-actions">
+              {!isNew && (
+                <button
+                  type="button"
+                  className="ui-button ui-button--secondary emp-modal__delete"
+                  onClick={() => setShowDeleteConfirmDialog(true)}
+                  disabled={isSaving || isDeleting}
+                >
+                  근무 삭제
+                </button>
+              )}
+              <div className="emp-modal__footer-actions" style={{ marginLeft: 'auto' }}>
                 <button
                   type="button"
                   className="ui-button ui-button--primary"
@@ -401,24 +405,26 @@ function ShiftBottomSheet({ schedule, onClose }: ShiftBottomSheetProps) {
             <h2 id={titleId} style={{ fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', margin: 0, lineHeight: 1.3 }}>
               {editorTitle}
             </h2>
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirmDialog(true)}
-              disabled={isSaving || isDeleting}
-              style={{
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                padding: '4px 0',
-                color: 'var(--color-danger)',
-                fontSize: 'var(--text-label-size)',
-                fontWeight: 600,
-                opacity: isSaving || isDeleting ? 0.4 : 1,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              근무 삭제
-            </button>
+            {!isNew && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirmDialog(true)}
+                disabled={isSaving || isDeleting}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '4px 0',
+                  color: 'var(--color-danger)',
+                  fontSize: 'var(--text-label-size)',
+                  fontWeight: 600,
+                  opacity: isSaving || isDeleting ? 0.4 : 1,
+                  letterSpacing: '-0.02em',
+                }}
+              >
+                근무 삭제
+              </button>
+            )}
           </div>
 
           {fields}

@@ -3,6 +3,7 @@
 import { forwardRef, useState, useEffect, useMemo } from 'react';
 import type { WorkSchedule, Employee } from '@/types';
 import DayCard from './DayCard';
+import WeekTable from './WeekTable';
 import { getWeekDates, parseDate, formatDateToYYYYMMDD, formatWeekRange } from '@/lib/weekUtils';
 
 interface WeekGridProps {
@@ -190,23 +191,10 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
         />
       </div>
 
-      {/* 2. 데스크톱 전용 UI (md: 이상): 3열 그리드로 7개 요일 전체 표시 */}
+      {/* 2. 데스크톱 전용 UI (md: 이상): 직원 × 요일 표 */}
       <div className="hidden md:block">
         {emptyState}
-        <div className="grid grid-cols-3 2xl:grid-cols-4 gap-4">
-          {dates.map((date) => {
-            const daySchedules = schedules.filter((s) => s.work_date === date);
-            return (
-              <DayCard
-                key={date}
-                date={date}
-                schedules={daySchedules}
-                employees={employees}
-                onBreakClick={onBreakClick}
-              />
-            );
-          })}
-        </div>
+        <WeekTable weekStart={weekStart} schedules={schedules} employees={employees} />
       </div>
     </div>
   );

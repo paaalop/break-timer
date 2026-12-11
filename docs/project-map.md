@@ -32,6 +32,8 @@
 - `components/employees/EmployeeForm.tsx`: 직원 등록·수정 폼(PC 모달, 모바일 시트).
 - `components/scheduler/`: 근무표 그리드·행, 내보내기, 휴게 모달과 경고.
 - `components/ui/EmployeeBadges.tsx`: 직무·미성년자 뱃지.
+- `components/scheduler/WeekTable.tsx`: PC 직원 × 요일 근무표.
+- `lib/workHours.ts`: 휴게를 뺀 인정 근무시간 계산.
 - `components/ui/ShiftTypePicker.tsx`: 직원·근무 수정에서 공유하는 근무 타입과 파트 세부 유형 선택.
 - `components/ui/`: 공통 입력·날짜 탐색·아바타·모달 UI.
   `Overlay.tsx`가 모달의 포커스, 스크롤 잠금과 닫기 동작을 담당한다.

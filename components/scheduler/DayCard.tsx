@@ -455,7 +455,7 @@ interface SyncBottomSheetProps {
   isSyncing: boolean;
 }
 
-function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetProps) {
+export function SyncBottomSheet({ date, onClose, onSync, isSyncing }: SyncBottomSheetProps) {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [syncError, setSyncError] = useState(false);
 

@@ -911,3 +911,131 @@ textarea {
 .emp-modal__delete {
   color: var(--color-danger);
 }
+
+/* ── 주간 근무표: 직원 × 요일 표 ── */
+.week-table-scroll {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+}
+
+.week-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 880px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.week-table th,
+.week-table td {
+  border-bottom: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.week-table tr > :last-child {
+  border-right: 0;
+}
+
+.week-table tfoot tr > * {
+  border-bottom: 0;
+}
+
+.week-table thead th,
+.week-table tfoot th,
+.week-table tfoot td {
+  background: var(--color-surface-subtle);
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-line);
+  padding: var(--space-2) var(--space-1);
+}
+
+.week-table tfoot td {
+  color: var(--color-text-subtle);
+  vertical-align: top;
+}
+
+.week-table__name,
+.week-table thead th:first-child,
+.week-table tfoot th {
+  background: var(--color-surface);
+  left: 0;
+  position: sticky;
+  width: 150px;
+  z-index: 1;
+}
+
+.week-table tbody .week-table__name {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+}
+
+.week-table__total {
+  font-variant-numeric: tabular-nums;
+  width: 88px;
+}
+
+.week-table__date {
+  display: block;
+  font-size: var(--text-label-size);
+  font-weight: 700;
+}
+
+.week-table__meta {
+  color: var(--color-text-muted);
+  display: block;
+  font-weight: 500;
+}
+
+.week-table .week-table__today {
+  background: var(--color-muted-bg);
+}
+
+.week-table__cell {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 52px;
+  width: 100%;
+}
+
+.week-table__cell:hover {
+  background: var(--color-muted-bg-hover);
+}
+
+.week-table__cell:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.week-table__shift {
+  font-size: var(--text-label-size);
+  font-weight: 700;
+  line-height: var(--text-label-line);
+}
+
+.week-table__time {
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--text-caption-line);
+  white-space: nowrap;
+}
+
+.week-table__add {
+  color: var(--color-text-muted);
+  opacity: 0;
+}
+
+.week-table__cell:hover .week-table__add,
+.week-table__cell:focus-visible .week-table__add {
+  opacity: 1;
+}
+
