@@ -984,6 +984,15 @@ textarea {
   padding: var(--space-2) var(--space-1);
 }
 
+/* 본문에는 가로선이 없고, 제목 줄과 인원 줄만 두꺼운 선으로 나눈다. */
+.week-table thead th {
+  border-bottom: 2px solid var(--color-border-strong);
+}
+
+.week-table tfoot tr > * {
+  border-top: 2px solid var(--color-border-strong);
+}
+
 .week-table tfoot td {
   color: var(--color-text-subtle);
   vertical-align: top;
