@@ -1017,9 +1017,29 @@ textarea {
   background: var(--color-surface);
 }
 
-.week-table .week-table__today,
-.week-table tbody tr:nth-child(even) > .week-table__today {
-  background: var(--color-muted-bg);
+/* 오늘 열은 줄무늬와 헷갈리지 않도록 배경이 아니라 진한 제목과 테두리로 구분한다. */
+.week-table thead .week-table__today {
+  background: var(--color-primary);
+}
+
+.week-table thead .week-table__today :is(.week-table__date, .week-table__meta, .ui-button) {
+  color: var(--color-on-primary);
+}
+
+.week-table thead .week-table__today :is(.week-table__day, .ui-button) {
+  background: transparent;
+}
+
+.week-table thead .week-table__today :is(.week-table__day, .ui-button):hover {
+  background: var(--color-on-primary-subtle);
+}
+
+.week-table tbody .week-table__today {
+  box-shadow: inset 2px 0 var(--color-primary), inset -2px 0 var(--color-primary);
+}
+
+.week-table tbody tr:last-child .week-table__today {
+  box-shadow: inset 2px 0 var(--color-primary), inset -2px 0 var(--color-primary), inset 0 -2px var(--color-primary);
 }
 
 .week-table__cell {

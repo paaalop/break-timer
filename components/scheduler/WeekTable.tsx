@@ -78,7 +78,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                       aria-label={`${d.getMonth() + 1}월 ${d.getDate()}일 근무 보기`}
                       onClick={() => setOpenDate(date)}
                     >
-                      <span className="week-table__date" style={isWeekend ? { color: 'var(--color-weekend)' } : undefined}>
+                      <span className="week-table__date" style={isWeekend && date !== today ? { color: 'var(--color-weekend)' } : undefined}>
                         {DAY_NAMES[d.getDay()]} {d.getDate()} ›
                       </span>
                       <span className="week-table__meta">{schedules.filter((s) => s.work_date === date).length}명</span>
