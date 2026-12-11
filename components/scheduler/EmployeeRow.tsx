@@ -35,13 +35,26 @@ function FlipAvatarCheckbox({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`${name} 선택`}
+      aria-pressed={isSelected}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.currentTarget.click();
+      }}
       style={{
         perspective: 600,
         width: 32,
         height: 32,
         flexShrink: 0,
         cursor: 'pointer',
+        // 보이는 크기는 32px, 누를 수 있는 영역은 44px
+        padding: 6,
+        margin: -6,
+        boxSizing: 'content-box',
       }}
     >
       <div
@@ -251,7 +264,7 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
             placeholder="근무 타입 입력 (예: 월차)"
             aria-label="근무 타입 직접입력"
             disabled={isSaving}
-            style={{ ...sheetUnderlineButtonStyle, marginTop: 12, fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', width: '100%', boxSizing: 'border-box', outline: 'none' }}
+            style={{ ...sheetUnderlineButtonStyle, marginTop: 12, fontSize: 'var(--text-section-title-size)', fontWeight: 700, color: 'var(--color-neutral-dark)', width: '100%', boxSizing: 'border-box' }}
           />
         )}
       </div>
@@ -408,6 +421,7 @@ export function ShiftBottomSheet({ schedule, onClose, isNew = false }: ShiftBott
             {!isNew && (
               <button
                 type="button"
+                className="ui-touch"
                 onClick={() => setShowDeleteConfirmDialog(true)}
                 disabled={isSaving || isDeleting}
                 style={{
@@ -653,7 +667,9 @@ function EmployeeRowContent({
           {/* 이름 + 직무 뱃지 (+ 미성년자) */}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap', overflow: 'hidden' }}>
-              <span
+              <button
+                type="button"
+                className="ui-row-button"
                 style={{
                   fontSize: 'var(--text-section-title-size)',
                   fontWeight: 700,
@@ -663,7 +679,7 @@ function EmployeeRowContent({
                 }}
               >
                 {schedule.employee?.name ?? '알 수 없음'}
-              </span>
+              </button>
 
               <EmployeeBadges roles={sortedRoles} isMinor={schedule.employee?.is_minor} />
             </div>
@@ -777,7 +793,7 @@ function EmployeeRowContent({
                 width: '22%',
               }}
             >
-              <span>{schedule.employee?.name ?? '알 수 없음'}</span>
+              <button type="button" className="ui-row-button">{schedule.employee?.name ?? '알 수 없음'}</button>
             </td>
 
             {/* 근무 타입 */}
@@ -856,7 +872,6 @@ const sheetUnderlineButtonStyle: React.CSSProperties = {
   alignItems: 'center',
   justifyContent: 'space-between',
   cursor: 'pointer',
-  outline: 'none',
   boxSizing: 'border-box',
   letterSpacing: '-0.02em',
 };

@@ -1100,3 +1100,31 @@ textarea {
   opacity: 1;
 }
 
+/* ── 터치 영역과 키보드 포커스 ── */
+@media (max-width: 767px), (pointer: coarse) {
+  .ui-touch,
+  .ui-button--sm {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+:is(button, a, input, [role="button"], [role="checkbox"]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-primary);
+  height: 16px;
+  width: 16px;
+}
+
+/* 행 전체가 클릭되는 목록에서 키보드 진입점이 되는 이름 버튼 */
+.ui-row-button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
