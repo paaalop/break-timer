@@ -1005,6 +1005,11 @@ textarea {
 
 .week-table tbody .week-table__name {
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+/* 첫 열은 제목·이름·합계 줄 모두 같은 선에서 왼쪽 정렬한다. */
+.week-table tr > th:first-child {
+  padding-left: var(--space-3);
   text-align: left;
 }
 
