@@ -157,8 +157,8 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
               return (
                 <tr key={employee.id}>
                   <th scope="row" className="week-table__name">
-                    <span className="ui-label" style={{ display: 'block', fontWeight: 700 }}>{employee.name}</span>
-                    <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap' }}>
+                      <span className="ui-label" style={{ fontWeight: 700 }}>{employee.name}</span>
                       <EmployeeBadges roles={[]} isMinor={employee.is_minor} />
                     </span>
                   </th>
