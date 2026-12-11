@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WeekTable from './WeekTable';
 import type { Employee, WorkSchedule } from '@/types';
 
-const { save, remove } = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn() }));
+const { save, remove, removeMany } = vi.hoisted(() => ({ save: vi.fn(), remove: vi.fn(), removeMany: vi.fn() }));
 vi.mock('@/store/useScheduleStore', () => ({
-  useScheduleStore: () => ({ upsertSchedule: save, deleteSchedule: remove, deleteSchedules: vi.fn(), syncDaySchedules: vi.fn() }),
+  useScheduleStore: () => ({ upsertSchedule: save, deleteSchedule: remove, deleteSchedules: removeMany, syncDaySchedules: vi.fn() }),
 }));
 
 const employee: Employee = { id: 'e', name: '테스트직원', available_roles: ['cashier'], available_days: [1], default_shift_types: ['close'], is_deleted: false, created_at: '' };
@@ -18,6 +18,7 @@ const schedule: WorkSchedule = {
 beforeEach(() => {
   save.mockReset().mockResolvedValue(undefined);
   remove.mockReset().mockResolvedValue(undefined);
+  removeMany.mockReset().mockResolvedValue(undefined);
 });
 
 describe('WeekTable', () => {
@@ -90,5 +91,71 @@ describe('WeekTable', () => {
     expect(within(dialog).queryByRole('button', { name: '근무 삭제' })).not.toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: /저장/ }));
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: '', employee_id: 'e', work_date: '2026-12-08', shift_type: 'close' })));
+  });
+});
+
+describe('WeekTable multiple selection', () => {
+  const second: Employee = { ...employee, id: 'f', name: '하직원' };
+  const schedules: WorkSchedule[] = [
+    schedule,
+    { ...schedule, id: 's2', work_date: '2026-12-09' },
+    { ...schedule, id: 's3', employee_id: 'f', employee: second },
+  ];
+  const renderTable = () => render(<WeekTable weekStart="2026-12-07" schedules={schedules} employees={[employee, second]} />);
+  const cell = (name: RegExp) => screen.getByRole('button', { name });
+  const selectedCount = () => document.querySelectorAll('[data-selected="true"]').length;
+
+  async function confirmDelete() {
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  }
+
+  it('selects a rectangle by dragging and deletes only the shifts inside it', async () => {
+    renderTable();
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.mouseEnter(cell(/^하직원 9일/));
+    fireEvent.mouseUp(window);
+    expect(selectedCount()).toBe(6);
+    fireEvent.mouseEnter(cell(/^하직원 12일/));
+    expect(selectedCount()).toBe(6);
+
+    fireEvent.keyDown(cell(/^하직원 9일/), { key: 'Delete' });
+    expect(screen.getByRole('dialog')).toHaveTextContent('근무 3건을 삭제하시겠습니까?');
+    expect(removeMany).not.toHaveBeenCalled();
+    await confirmDelete();
+    expect(removeMany).toHaveBeenCalledWith(['s', 's2', 's3']);
+    expect(selectedCount()).toBe(0);
+  });
+
+  it('extends with Shift and arrow keys', async () => {
+    renderTable();
+    cell(/^테스트직원 7일/).focus();
+    await userEvent.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
+    expect(selectedCount()).toBe(3);
+    await userEvent.keyboard('{Delete}');
+    await confirmDelete();
+    expect(removeMany).toHaveBeenCalledWith(['s', 's2']);
+  });
+
+  it('adds and removes single cells with Ctrl+click and extends with Shift+click', () => {
+    renderTable();
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.mouseDown(cell(/^하직원 7일/), { ctrlKey: true });
+    expect(selectedCount()).toBe(2);
+    fireEvent.mouseDown(cell(/^하직원 7일/), { ctrlKey: true });
+    expect(selectedCount()).toBe(1);
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.mouseDown(cell(/^테스트직원 10일/), { shiftKey: true });
+    expect(selectedCount()).toBe(4);
+  });
+
+  it('clears the selection with Escape or a click outside the table', () => {
+    renderTable();
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.keyDown(cell(/^테스트직원 7일/), { key: 'Escape' });
+    expect(selectedCount()).toBe(0);
+    fireEvent.mouseDown(cell(/^테스트직원 7일/));
+    fireEvent.mouseDown(document.body);
+    expect(selectedCount()).toBe(0);
   });
 });

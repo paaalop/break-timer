@@ -213,7 +213,7 @@ const WeekGrid = forwardRef<HTMLDivElement, WeekGridProps>(function WeekGrid(
         </div>
 
         {view === 'table' ? (
-          <WeekTable weekStart={weekStart} schedules={schedules} employees={employees} />
+          <WeekTable key={weekStart} weekStart={weekStart} schedules={schedules} employees={employees} />
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
             {dates.map((date) => (

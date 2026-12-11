@@ -30,6 +30,7 @@
   --color-shift-part: #0f766e;
   --color-weekend: #b83227;
   --color-row-stripe: #f6f4f1;
+  --color-selection: #e3ecfd;
   --color-overlay: rgb(0 0 0 / 45%);
   --color-overlay-strong: rgb(0 0 0 / 50%);
   --color-on-primary: #ffffff;
@@ -1107,6 +1108,11 @@ textarea {
   background: var(--color-muted-bg-hover);
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
+}
+
+.week-table__cell[data-selected="true"],
+.week-table__cell[data-selected="true"]:hover {
+  background: var(--color-selection);
 }
 
 .week-table__shift {

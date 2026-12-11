@@ -7,6 +7,7 @@ import { formatDateToYYYYMMDD, formatDayLabel, getWeekDates, parseDate } from '@
 import { formatTimeHHMM } from '@/lib/timeUtils';
 import { formatHours, getPaidMinutes } from '@/lib/workHours';
 import { useScheduleStore } from '@/store/useScheduleStore';
+import { cellKey, useCellSelection, type Cell } from '@/hooks/useCellSelection';
 import EmployeeBadges from '@/components/ui/EmployeeBadges';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { ShiftBottomSheet } from './EmployeeRow';
@@ -28,37 +29,17 @@ const ARROW_STEPS: Record<string, [row: number, col: number]> = {
   ArrowRight: [0, 1],
 };
 
-/** 방향키로 이웃 칸으로 이동한다. 비활성 칸은 건너뛴다. */
-function moveBetweenCells(event: React.KeyboardEvent<HTMLTableSectionElement>) {
-  const step = ARROW_STEPS[event.key];
-  const current = (event.target as HTMLElement).closest<HTMLElement>('[data-row]');
-  if (!step || !current || event.altKey || event.ctrlKey || event.metaKey) return;
-  event.preventDefault();
-
-  let row = Number(current.dataset.row) + step[0];
-  let col = Number(current.dataset.col) + step[1];
+/** 방향키 방향의 다음 칸. 비활성 칸은 건너뛴다. */
+function findNextCell(body: HTMLElement, from: Cell, [rowStep, colStep]: [number, number]) {
+  let row = from.row + rowStep;
+  let col = from.col + colStep;
   for (;;) {
-    const next = event.currentTarget.querySelector<HTMLButtonElement>(`[data-row="${row}"][data-col="${col}"]`);
-    if (!next) return;
-    if (!next.disabled) {
-      next.focus();
-      return;
-    }
-    row += step[0];
-    col += step[1];
+    const next = body.querySelector<HTMLButtonElement>(`[data-row="${row}"][data-col="${col}"]`);
+    if (!next) return null;
+    if (!next.disabled) return { element: next, cell: { row, col } };
+    row += rowStep;
+    col += colStep;
   }
-}
-
-/** 한 번 클릭은 칸 선택, 더블클릭이나 Enter·Space는 열기 */
-function cellHandlers(open: () => void) {
-  return {
-    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-      // 키보드로 누른 클릭은 detail이 0이다.
-      if (event.detail === 0) open();
-      else event.currentTarget.focus();
-    },
-    onDoubleClick: open,
-  };
 }
 
 function newSchedule(employee: Employee, date: string): WorkSchedule {
@@ -80,11 +61,12 @@ function newSchedule(employee: Employee, date: string): WorkSchedule {
 }
 
 export default function WeekTable({ weekStart, schedules, employees }: WeekTableProps) {
-  const { syncDaySchedules, deleteSchedule } = useScheduleStore();
+  const { syncDaySchedules, deleteSchedule, deleteSchedules } = useScheduleStore();
+  const selection = useCellSelection();
   const [editing, setEditing] = useState<WorkSchedule | null>(null);
   const [fillDate, setFillDate] = useState<string | null>(null);
   const [isFilling, setIsFilling] = useState(false);
-  const [deleting, setDeleting] = useState<WorkSchedule | null>(null);
+  const [deleting, setDeleting] = useState<WorkSchedule[]>([]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(false);
   const dates = useMemo(() => getWeekDates(weekStart), [weekStart]);
@@ -100,22 +82,60 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
   }, [employees, schedules]);
 
   const closeDeleteConfirm = () => {
-    setDeleting(null);
+    setDeleting([]);
     setDeleteError(false);
   };
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (deleting.length === 0) return;
     setIsDeleting(true);
     setDeleteError(false);
     try {
-      await deleteSchedule(deleting.id);
+      if (deleting.length === 1) await deleteSchedule(deleting[0].id);
+      else await deleteSchedules(deleting.map((s) => s.id));
       closeDeleteConfirm();
+      selection.clear();
     } catch {
       setDeleteError(true);
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  const schedulesInCell = (key: string) => {
+    const [row, col] = key.split('-').map(Number);
+    const employee = rows[row];
+    if (!employee) return [];
+    return schedules
+      .filter((s) => s.employee_id === employee.id && s.work_date === dates[col])
+      .map((s) => ({ ...s, employee }));
+  };
+
+  const handleCellKeys = (event: React.KeyboardEvent<HTMLTableSectionElement>) => {
+    const target = (event.target as HTMLElement).closest<HTMLElement>('[data-row]');
+    if (!target || event.altKey || event.ctrlKey || event.metaKey) return;
+    const current = { row: Number(target.dataset.row), col: Number(target.dataset.col) };
+
+    if (event.key === 'Escape') {
+      selection.clear();
+      return;
+    }
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      // 선택한 칸이 있으면 전부, 없으면 지금 있는 칸만. 빈 칸은 건수에 들어가지 않는다.
+      const keys = selection.selected.size > 0 ? [...selection.selected] : [cellKey(current)];
+      const targets = keys.flatMap(schedulesInCell);
+      if (targets.length > 0) setDeleting(targets);
+      return;
+    }
+
+    const step = ARROW_STEPS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const next = findNextCell(event.currentTarget, current, step);
+    if (!next) return;
+    next.element.focus();
+    selection.move(current, next.cell, event.shiftKey);
   };
 
   const todayClass = (date: string) => (date === today ? 'week-table__today' : undefined);
@@ -149,7 +169,7 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
               <th scope="col" className="week-table__total">주간 합계</th>
             </tr>
           </thead>
-          <tbody onKeyDown={moveBetweenCells}>
+          <tbody onKeyDown={handleCellKeys}>
             {rows.map((employee, rowIndex) => {
               const own = schedules.filter((s) => s.employee_id === employee.id);
               const totalMinutes = own.reduce((sum, s) => sum + getPaidMinutes({ ...s, employee }), 0);
@@ -172,6 +192,9 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                           const time = entry && `${formatTimeHHMM(entry.start_time)}~${formatTimeHHMM(entry.end_time)}`;
                           const defaults = entry && SHIFT_DEFAULTS[entry.shift_type];
                           const isChangedTime = !!defaults && time !== `${defaults.start}~${defaults.end}`;
+                          const cell = { row: rowIndex, col: colIndex };
+                          const isSelected = selection.selected.has(cellKey(cell));
+                          const open = () => setEditing(entry ? { ...entry, employee } : newSchedule(employee, date));
                           return (
                             <button
                               key={entryIndex}
@@ -180,14 +203,23 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
                               data-row={rowIndex}
                               data-col={colIndex}
                               aria-label={display ? `${dateLabel} ${display.label} ${time} 수정` : `${dateLabel} 근무 추가`}
-                              title="더블클릭 또는 Enter로 열기, Delete로 삭제"
-                              onKeyDown={(event) => {
-                                if (!entry || (event.key !== 'Delete' && event.key !== 'Backspace')) return;
-                                event.preventDefault();
-                                setDeleting({ ...entry, employee });
-                              }}
+                              title="더블클릭·Enter로 열기 / 드래그·Shift·Ctrl로 여러 칸 선택 / Delete로 삭제"
+                              data-selected={isSelected}
+                              aria-pressed={isSelected}
                               disabled={!entry && employee.is_deleted}
-                              {...cellHandlers(() => setEditing(entry ? { ...entry, employee } : newSchedule(employee, date)))}
+                              onMouseDown={(event) => {
+                                if (event.button !== 0) return;
+                                selection.press(cell, { extend: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
+                              }}
+                              onMouseEnter={() => selection.dragTo(cell)}
+                              onClick={(event) => {
+                                // 한 번 클릭은 선택만 한다. 키보드로 누른 클릭(detail 0)은 연다.
+                                if (event.detail === 0) open();
+                                else event.currentTarget.focus();
+                              }}
+                              onDoubleClick={(event) => {
+                                if (!event.shiftKey && !event.ctrlKey && !event.metaKey) open();
+                              }}
                             >
                               {display ? (
                                 <>
@@ -243,12 +275,14 @@ export default function WeekTable({ weekStart, schedules, employees }: WeekTable
       )}
 
       <ConfirmDialog
-        open={!!deleting}
-        title="이 근무를 삭제하시겠습니까?"
+        open={deleting.length > 0}
+        title={deleting.length > 1 ? `근무 ${deleting.length}건을 삭제하시겠습니까?` : '이 근무를 삭제하시겠습니까?'}
         description={
-          deleting && (
+          deleting.length > 0 && (
             <>
-              {deleting.employee?.name}님의 {formatDayLabel(deleting.work_date)} 근무가 삭제됩니다.
+              {deleting.length > 1
+                ? `직원 ${new Set(deleting.map((d) => d.employee_id)).size}명의 선택한 근무가 삭제되며 되돌릴 수 없습니다.`
+                : `${deleting[0].employee?.name}님의 ${formatDayLabel(deleting[0].work_date)} 근무가 삭제됩니다.`}
               {deleteError && (
                 <div role="alert" className="ui-alert ui-alert--danger" style={{ marginTop: 12 }}>
                   삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.
