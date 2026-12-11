@@ -1018,6 +1018,12 @@ textarea {
   width: 88px;
 }
 
+/* 합계는 숫자를 비교하기 쉽게 오른쪽 정렬한다. */
+.week-table tr > .week-table__total {
+  padding-right: var(--space-3);
+  text-align: right;
+}
+
 .week-table__date {
   display: block;
   font-size: var(--text-label-size);
