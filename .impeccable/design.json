@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T10:23:06+00:00",
+  "title": "Design System: 코지하우스 사직점 직원 관리",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "에스프레소",
+        "canonical": "#4a3b32"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "잉크",
+        "canonical": "#2b2b2b"
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "보조 글자",
+        "canonical": "#6f695f"
+      },
+      "row-stripe": {
+        "role": "neutral",
+        "displayName": "줄무늬",
+        "canonical": "#f6f4f1"
+      },
+      "shift-open": {
+        "role": "secondary",
+        "displayName": "오픈 주황",
+        "canonical": "#b45309"
+      },
+      "shift-close": {
+        "role": "secondary",
+        "displayName": "마감 파랑",
+        "canonical": "#1d4ed8"
+      },
+      "shift-oma": {
+        "role": "secondary",
+        "displayName": "오마 보라",
+        "canonical": "#7e22ce"
+      },
+      "shift-part": {
+        "role": "secondary",
+        "displayName": "파트 청록",
+        "canonical": "#0f766e"
+      },
+      "weekend": {
+        "role": "tertiary",
+        "displayName": "주말 빨강",
+        "canonical": "#b83227"
+      },
+      "selection": {
+        "role": "tertiary",
+        "displayName": "선택 하늘색",
+        "canonical": "#e3ecfd"
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "버튼 눌림(160ms), Dialog 등장(200ms)."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Bottom Sheet 등장(320ms)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "주 버튼",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "화면의 대표 동작 하나.",
+      "html": "<button class=\"ds-primary\">자동 채우기</button>",
+      "css": ".ds-primary { font: 700 13px/20px 'Noto Sans KR', sans-serif; border: 1px solid transparent; border-radius: 8px; min-height: 40px; padding: 8px 16px; background: #4a3b32; color: #ffffff; cursor: pointer; transition: background-color 150ms ease, transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-primary:hover { background: #382c25; } .ds-primary:active { transform: scale(0.97); } .ds-primary:focus-visible { outline: 2px solid #4a3b32; outline-offset: 2px; }"
+    },
+    {
+      "name": "보조 버튼",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "주 동작 옆의 보조 동작.",
+      "html": "<button class=\"ds-secondary\">이미지 추출</button>",
+      "css": ".ds-secondary { font: 700 13px/20px 'Noto Sans KR', sans-serif; border: 1px solid #e8e5e1; border-radius: 8px; min-height: 40px; padding: 8px 16px; background: #ffffff; color: #2b2b2b; cursor: pointer; transition: background-color 150ms ease, transform 160ms cubic-bezier(0.23,1,0.32,1); } .ds-secondary:hover { background: #faf9f7; } .ds-secondary:active { transform: scale(0.97); } .ds-secondary:focus-visible { outline: 2px solid #4a3b32; outline-offset: 2px; }"
+    },
+    {
+      "name": "세그먼트",
+      "kind": "custom",
+      "refersTo": "segment",
+      "description": "보기 전환과 근무 타입 선택.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">표</button><button>카드</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 8px; background: #f0ede8; } .ds-seg button { font: 600 13px/20px 'Noto Sans KR', sans-serif; min-width: 56px; padding: 4px 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #6f695f; cursor: pointer; } .ds-seg button[aria-pressed=true] { background: #fff; border-color: #e8e5e1; color: #4a3b32; font-weight: 700; }"
+    },
+    {
+      "name": "근무 칸",
+      "kind": "custom",
+      "refersTo": "table-cell",
+      "description": "타입은 색 글자, 달라진 시간만 진하게.",
+      "html": "<div class=\"ds-cells\"><button class=\"ds-cell\"><b style=\"color:#1d4ed8\">마감</b><span>12:00~21:30</span></button><button class=\"ds-cell\"><b style=\"color:#b45309\">오픈</b><span class=\"ds-changed\">10:30~17:00</span></button></div>",
+      "css": ".ds-cells { display: flex; font-family: 'Noto Sans KR', sans-serif; } .ds-cell { width: 140px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; background: #fff; cursor: pointer; } .ds-cell b { font-size: 13px; } .ds-cell span { font-size: 12px; color: #6f695f; font-variant-numeric: tabular-nums; } .ds-cell .ds-changed { color: #2b2b2b; font-weight: 700; } .ds-cell:hover { background: #ece6de; } .ds-cell:focus-visible { outline: 2px solid #4a3b32; outline-offset: -2px; }"
+    },
+    {
+      "name": "미성년자 뱃지",
+      "kind": "chip",
+      "refersTo": "badge-minor",
+      "description": "이름 옆에 붙는다.",
+      "html": "<span class=\"ds-minor\">미성년자</span>",
+      "css": ".ds-minor { font: 700 11px/16px 'Noto Sans KR', sans-serif; padding: 0 4px; border-radius: 4px; background: #fef3c7; color: #92400e; }"
+    },
+    {
+      "name": "상단 탭",
+      "kind": "nav",
+      "description": "PC 상단 이동.",
+      "html": "<nav class=\"ds-nav\"><a>직원 관리</a><a aria-current=\"page\">주간 근무표</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 24px; height: 56px; font: 500 14px 'Noto Sans KR', sans-serif; } .ds-nav a { display: inline-flex; align-items: center; color: #6f695f; border-bottom: 2px solid transparent; cursor: pointer; } .ds-nav a:hover { color: #2b2b2b; } .ds-nav a[aria-current=page] { color: #4a3b32; font-weight: 700; border-bottom-color: #4a3b32; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "조용한 엑셀",
+    "overview": "매니저가 한 주, 한 달의 근무를 빠르게 훑고 바로 고치는 업무 도구다. 화면은 잘 정리된 스프레드시트처럼 조용해야 한다. 장식은 없고, 색은 정보를 구분할 때만 쓰며, 평소와 다른 값만 눈에 띈다.\n\nPC에서는 표 위에서 마우스와 키보드로 작업한다. 휴대폰에서는 하루씩 보는 목록과 아래에서 올라오는 시트를 쓴다. 두 화면은 같은 색과 글자를 쓰지만 조작 방식은 각 기기에 맞춘다.",
+    "keyCharacteristics": [
+      "흰 바탕에 따뜻한 회색, 강조는 짙은 갈색 하나",
+      "평면: 그림자와 그라데이션 없이 배경 톤과 선으로 구분",
+      "촘촘하지만 읽히는 표: 한 주(월간은 한 달)가 한 화면에 들어옴",
+      "예외 강조: 기본값은 흐리게, 달라진 값은 진하게",
+      "되돌릴 수 있는 조작: 위험한 작업은 확인하고 `Ctrl+Z`로 복구"
+    ],
+    "rules": [
+      {
+        "name": "근무색 분리 규칙",
+        "body": "근무 타입 색과 상태 색(`danger`, `warning`)을 서로 빌려 쓰지 않는다. 빨강은 삭제·오류·주말에만 쓴다.",
+        "section": "colors"
+      },
+      {
+        "name": "글자에만 색 규칙",
+        "body": "근무 타입은 칸을 색으로 칠하지 않고 글자색으로 표시한다. 칸 배경은 줄무늬와 선택 상태의 몫이다.",
+        "section": "colors"
+      },
+      {
+        "name": "토큰 크기 규칙",
+        "body": "글자 크기는 `--text-*` 변수만 쓴다. 10.5px나 15px 같은 중간값을 새로 만들지 않는다.",
+        "section": "typography"
+      },
+      {
+        "name": "평면 규칙",
+        "body": "`box-shadow`와 gradient는 쓰지 않는다. `tests/design-system.test.ts`가 컴포넌트 파일을 검사하며, 색상값도 `app/globals.css`에서만 정의한다.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do 평소와 다른 값만 강조하고, 반복되는 기본값은 흐리게 둔다.",
+      "Do 같은 대상에는 같은 말을 쓴다: \"근무\", \"채우기\", \"자동 채우기\".",
+      "Do 지우거나 덮어쓰기 전에 몇 건인지 보여 준다.",
+      "Do 마우스로 되는 일은 키보드로도 되게 한다.",
+      "Do 본문 글자는 배경 대비 4.5:1 이상을 지킨다."
+    ],
+    "donts": [
+      "Don't 칸을 근무 타입 색으로 꽉 채우지 않는다.",
+      "Don't 표 본문에 가로선을 긋지 않는다.",
+      "Don't 그림자, 그라데이션, 장식용 아이콘을 넣지 않는다.",
+      "Don't 같은 동작의 버튼을 화면에 크게 여러 번 반복하지 않는다.",
+      "Don't `transition: all`을 쓰지 않는다."
+    ]
+  }
+}

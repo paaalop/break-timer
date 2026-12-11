@@ -61,5 +61,6 @@
 - 테스트 설정: `vitest.config.ts`, `vitest.setup.ts`.
 - 주요 테스트: `components/ui/Overlay.test.tsx`,
   `lib/scheduleValidation.test.ts`, `tests/design-system.test.ts`.
+- `DESIGN.md`: 색·글자·컴포넌트 디자인 기준. 새 화면은 이 문서를 따른다.
 - `docs/PRD.md`: 제품 요구사항. `docs/plan.md`: 장기 계획과 과거 기록.
   현재 작업 범위는 사용자의 지시와 `AGENTS.md`를 따른다.
