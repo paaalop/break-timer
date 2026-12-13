@@ -28,8 +28,8 @@
 ## 공통 UI와 계산
 
 - `components/layout/Header.tsx`: PC 상단 헤더 바, 모바일 하단 탭 탐색과 로그아웃.
-- `components/employees/EmployeeTable.tsx`: 직원 목록.
-- `components/employees/EmployeeForm.tsx`: 직원 등록·수정 폼(PC 모달, 모바일 시트).
+- `components/employees/EmployeeTable.tsx`: 직원 목록(PC는 목록 + 상세).
+- `components/employees/EmployeeForm.tsx`: 직원 등록·수정 폼(PC 상세 영역, 모바일 시트).
 - `components/scheduler/`: 근무표 그리드·행, 내보내기, 휴게 모달과 경고.
 - `components/ui/EmployeeBadges.tsx`: 직무·미성년자 뱃지.
 - `components/scheduler/UndoShortcut.tsx`: 표·카드 공통 Ctrl+Z.

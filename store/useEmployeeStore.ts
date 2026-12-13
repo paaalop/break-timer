@@ -57,151 +57,128 @@ export const useEmployeeStore = create<EmployeeStore>((set) => ({
     }
   },
 
+  // 추가·수정·삭제는 실패하면 던진다. 호출한 창이 그 자리에서 오류를 보여 준다.
   addEmployee: async (data: CreateEmployeeInput) => {
-    set({ isLoading: true, error: null });
-    try {
-      if (!supabase) {
-        const newEmployee: Employee = {
-          id: generateMockId(),
-          ...data,
-          is_minor: data.is_minor ?? false,
-          is_deleted: false,
-          created_at: new Date().toISOString(),
-        };
-        mockEmployees = [...mockEmployees, newEmployee];
-        set({ employees: mockEmployees.filter((e) => !e.is_deleted), isLoading: false });
-        return;
-      }
+    set({ error: null });
+    if (!supabase) {
+      const newEmployee: Employee = {
+        id: generateMockId(),
+        ...data,
+        is_minor: data.is_minor ?? false,
+        is_deleted: false,
+        created_at: new Date().toISOString(),
+      };
+      mockEmployees = [...mockEmployees, newEmployee];
+      set({ employees: mockEmployees.filter((e) => !e.is_deleted) });
+      return;
+    }
 
-      let insertRes = await supabase
+    let insertRes = await supabase
+      .from('employees')
+      .insert([{ ...data, is_minor: data.is_minor ?? false, is_deleted: false }])
+      .select()
+      .single();
+
+    // DB에 is_minor 컬럼이 아직 생성되지 않은 경우(PGRST204) fallback: is_minor 제외 후 재시도
+    if (insertRes.error && insertRes.error.message.includes('is_minor')) {
+      console.warn('[Supabase] is_minor 컬럼이 DB에 없습니다. 마이그레이션(20260913000000_add_is_minor_to_employees.sql) 적용이 필요합니다.');
+      const fallbackData = { ...data };
+      delete fallbackData.is_minor;
+      insertRes = await supabase
         .from('employees')
-        .insert([{ ...data, is_minor: data.is_minor ?? false, is_deleted: false }])
+        .insert([{ ...fallbackData, is_deleted: false }])
         .select()
         .single();
-
-      // DB에 is_minor 컬럼이 아직 생성되지 않은 경우(PGRST204) fallback: is_minor 제외 후 재시도
-      if (insertRes.error && insertRes.error.message.includes('is_minor')) {
-        console.warn('[Supabase] is_minor 컬럼이 DB에 없습니다. 마이그레이션(20260913000000_add_is_minor_to_employees.sql) 적용이 필요합니다.');
-        const fallbackData = { ...data };
-        delete fallbackData.is_minor;
-        insertRes = await supabase
-          .from('employees')
-          .insert([{ ...fallbackData, is_deleted: false }])
-          .select()
-          .single();
-      }
-
-      if (insertRes.error) throw new Error(insertRes.error.message);
-      set((state) => ({
-        employees: [...state.employees, insertRes.data as Employee],
-        isLoading: false,
-      }));
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '직원 추가 실패';
-      set({ error: message, isLoading: false });
     }
+
+    if (insertRes.error) throw new Error(insertRes.error.message);
+    set((state) => ({
+      employees: [...state.employees, insertRes.data as Employee],
+    }));
   },
 
   updateEmployee: async (id: string, data: UpdateEmployeeInput) => {
-    set({ isLoading: true, error: null });
-    try {
-      if (!supabase) {
-        mockEmployees = mockEmployees.map((e) =>
-          e.id === id ? { ...e, ...data } : e
-        );
-        set({ employees: mockEmployees.filter((e) => !e.is_deleted), isLoading: false });
-        return;
-      }
+    set({ error: null });
+    if (!supabase) {
+      mockEmployees = mockEmployees.map((e) =>
+        e.id === id ? { ...e, ...data } : e
+      );
+      set({ employees: mockEmployees.filter((e) => !e.is_deleted) });
+      return;
+    }
 
-      let updateRes = await supabase
+    let updateRes = await supabase
+      .from('employees')
+      .update(data)
+      .eq('id', id)
+      .select()
+      .single();
+
+    // DB에 is_minor 컬럼이 아직 생성되지 않은 경우 fallback
+    if (updateRes.error && updateRes.error.message.includes('is_minor')) {
+      console.warn('[Supabase] is_minor 컬럼이 DB에 없습니다. 마이그레이션 적용이 필요합니다.');
+      const fallbackData = { ...data };
+      delete fallbackData.is_minor;
+      updateRes = await supabase
         .from('employees')
-        .update(data)
+        .update(fallbackData)
         .eq('id', id)
         .select()
         .single();
-
-      // DB에 is_minor 컬럼이 아직 생성되지 않은 경우 fallback
-      if (updateRes.error && updateRes.error.message.includes('is_minor')) {
-        console.warn('[Supabase] is_minor 컬럼이 DB에 없습니다. 마이그레이션 적용이 필요합니다.');
-        const fallbackData = { ...data };
-        delete fallbackData.is_minor;
-        updateRes = await supabase
-          .from('employees')
-          .update(fallbackData)
-          .eq('id', id)
-          .select()
-          .single();
-      }
-
-      if (updateRes.error) throw new Error(updateRes.error.message);
-      set((state) => ({
-        employees: state.employees.map((e) =>
-          e.id === id ? (updateRes.data as Employee) : e
-        ),
-        isLoading: false,
-      }));
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '직원 수정 실패';
-      set({ error: message, isLoading: false });
     }
+
+    if (updateRes.error) throw new Error(updateRes.error.message);
+    set((state) => ({
+      employees: state.employees.map((e) =>
+        e.id === id ? (updateRes.data as Employee) : e
+      ),
+    }));
   },
 
   // 절대 금지: DELETE 쿼리 사용 금지 — is_deleted = true만 허용
   softDeleteEmployee: async (id: string) => {
-    set({ isLoading: true, error: null });
-    try {
-      if (!supabase) {
-        mockEmployees = mockEmployees.map((e) =>
-          e.id === id ? { ...e, is_deleted: true } : e
-        );
-        set({ employees: mockEmployees.filter((e) => !e.is_deleted), isLoading: false });
-        return;
-      }
-
-      const { error } = await supabase
-        .from('employees')
-        .update({ is_deleted: true })
-        .eq('id', id);
-
-      if (error) throw new Error(error.message);
-      set((state) => ({
-        employees: state.employees.filter((e) => e.id !== id),
-        isLoading: false,
-      }));
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '직원 삭제 실패';
-      set({ error: message, isLoading: false });
+    set({ error: null });
+    if (!supabase) {
+      mockEmployees = mockEmployees.map((e) =>
+        e.id === id ? { ...e, is_deleted: true } : e
+      );
+      set({ employees: mockEmployees.filter((e) => !e.is_deleted) });
+      return;
     }
+
+    const { error } = await supabase
+      .from('employees')
+      .update({ is_deleted: true })
+      .eq('id', id);
+
+    if (error) throw new Error(error.message);
+    set((state) => ({
+      employees: state.employees.filter((e) => e.id !== id),
+    }));
   },
 
   softDeleteEmployees: async (ids: string[]) => {
     if (ids.length === 0) return;
-    set({ isLoading: true, error: null });
-    try {
-      if (!supabase) {
-        const idSet = new Set(ids);
-        mockEmployees = mockEmployees.map((e) =>
-          idSet.has(e.id) ? { ...e, is_deleted: true } : e
-        );
-        set({ employees: mockEmployees.filter((e) => !e.is_deleted), isLoading: false });
-        return;
-      }
-
-      const { error } = await supabase
-        .from('employees')
-        .update({ is_deleted: true })
-        .in('id', ids);
-
-      if (error) throw new Error(error.message);
+    set({ error: null });
+    if (!supabase) {
       const idSet = new Set(ids);
-      set((state) => ({
-        employees: state.employees.filter((e) => !idSet.has(e.id)),
-        isLoading: false,
-      }));
-    } catch (err) {
-      const message = err instanceof Error ? err.message : '직원 일괄 삭제 실패';
-      set({ error: message, isLoading: false });
+      mockEmployees = mockEmployees.map((e) =>
+        idSet.has(e.id) ? { ...e, is_deleted: true } : e
+      );
+      set({ employees: mockEmployees.filter((e) => !e.is_deleted) });
+      return;
     }
+
+    const { error } = await supabase
+      .from('employees')
+      .update({ is_deleted: true })
+      .in('id', ids);
+
+    if (error) throw new Error(error.message);
+    const idSet = new Set(ids);
+    set((state) => ({
+      employees: state.employees.filter((e) => !idSet.has(e.id)),
+    }));
   },
 
   // 직접 상태 설정 헬퍼 (외부 동기화용)

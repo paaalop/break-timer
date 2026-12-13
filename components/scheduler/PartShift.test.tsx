@@ -27,15 +27,15 @@ describe('part shift selection', () => {
     };
     const employees = [{ ...employee, default_shift_types: [...employee.default_shift_types] }];
     const view = render(<EmployeeTable {...props} employees={employees} />);
-    fireEvent.click(screen.getByRole('button', { name: /테스트직원/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /테스트직원/ })[0]); // 첫 번째는 모바일 목록
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('button', { name: '오픈파트' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(dialog).getByRole('button', { name: '마감파트' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: '변경사항 저장' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '저장' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(update).toHaveBeenCalledWith('employee', expect.objectContaining({ default_shift_types: ['part_close'] }));
     view.rerender(<EmployeeTable {...props} employees={[{ ...employees[0], default_shift_types: ['part_close'] }]} />);
-    fireEvent.click(screen.getByRole('button', { name: /테스트직원/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /테스트직원/ })[0]); // 첫 번째는 모바일 목록
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: '마감파트' })).toHaveAttribute('aria-pressed', 'true');
   });
 

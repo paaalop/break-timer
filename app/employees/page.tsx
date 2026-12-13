@@ -25,6 +25,7 @@ export default function EmployeesPage() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
 
   useEffect(() => {
     fetchEmployees();
@@ -74,10 +75,14 @@ export default function EmployeesPage() {
   const handleConfirmBatchDelete = async () => {
     if (selectedIds.length === 0) return;
     setIsDeleting(true);
+    setDeleteFailed(false);
     try {
       await softDeleteEmployees(selectedIds);
       setSelectedIds([]);
       setShowDeleteConfirm(false);
+    } catch (err) {
+      console.error(err);
+      setDeleteFailed(true);
     } finally {
       setIsDeleting(false);
     }
@@ -88,16 +93,25 @@ export default function EmployeesPage() {
       <Header />
 
       <main className="page-main page-main--medium max-w-[1400px] mx-auto px-0 pt-3 pb-20 sm:px-8 md:px-10 sm:pt-4 sm:pb-24">
-        <PageHeader title="직원 관리" />
+        <PageHeader
+          title="직원 관리"
+          actions={(
+            <span className="hidden md:inline-flex">
+              <button type="button" onClick={handleOpenAdd} disabled={isAdding} className="ui-button ui-button--primary">
+                + 직원 추가
+              </button>
+            </span>
+          )}
+        />
 
         {/* 에러 배너 */}
         {error && (
-          <div className="ui-alert ui-alert--danger mx-4 mb-4 sm:mx-0">
-            {error}
+          <div role="alert" className="ui-alert ui-alert--danger mx-4 mb-4 sm:mx-0">
+            직원 목록을 불러오지 못했습니다. 연결을 확인한 뒤 새로고침해 주세요. ({error})
           </div>
         )}
 
-        {/* 직원 테이블 (DayCard 양식의 카드로 렌더링) */}
+        {/* 직원 목록 (PC: 목록 + 상세, 모바일: 목록 + 시트) */}
         <EmployeeTable
           employees={employees}
           selectedIds={selectedIds}
@@ -105,12 +119,17 @@ export default function EmployeesPage() {
           onToggleSelectOne={handleToggleSelectOne}
           isAdding={isAdding}
           onOpenAdd={handleOpenAdd}
-          onDeleteSelected={() => setShowDeleteConfirm(true)}
+          onDeleteSelected={() => {
+            setDeleteFailed(false);
+            setShowDeleteConfirm(true);
+          }}
           onDeleteSingle={handleDeleteSingle}
           onCancelAdd={handleCancelAdd}
           onSaveNew={handleSaveNew}
           onUpdate={handleUpdate}
-          isLoading={isLoading}
+          // 다시 조회할 때는 목록을 그대로 두고, 처음 불러올 때만 로딩 문구를 보여 준다.
+          isLoading={isLoading && employees.length === 0}
+          loadFailed={Boolean(error) && employees.length === 0}
         />
       </main>
 
@@ -123,9 +142,14 @@ export default function EmployeesPage() {
             <span className="ui-caption" style={{ color: 'var(--color-text-muted)', display: 'block', marginTop: 'var(--space-1)' }}>
               기존 스케줄 데이터는 유지됩니다.
             </span>
+            {deleteFailed && (
+              <span role="alert" className="ui-alert ui-alert--danger" style={{ display: 'block', marginTop: 'var(--space-3)' }}>
+                삭제하지 못했습니다. 연결을 확인한 뒤 다시 눌러 주세요.
+              </span>
+            )}
           </>
         )}
-        confirmLabel="삭제 확인"
+        confirmLabel="삭제"
         danger
         pending={isDeleting}
         onClose={() => setShowDeleteConfirm(false)}
